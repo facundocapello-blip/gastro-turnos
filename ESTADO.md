@@ -3,7 +3,7 @@
 ## Continuidad (bloque de traspaso — se reescribe en cada sesión, ver `docs/PROTOCOLO-IA.md`)
 - Actualizado: 2026-12-03 · por: Claude Code
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\gastro-turnos`
-- Rama de trabajo: `main` · Commit base: ver `git log -1` (sin pushear) · Sin commitear: nada
+- Rama de trabajo: `main` · Commit base: ver `git log -1` (pusheado a origin/main) · Sin commitear: nada
 - Publicado: instructivo del prototipo (presentación con crítica de diseño): https://claude.ai/artifact/UqQfvP6b975o8z2j76x3yi · prototipo navegable como página de Claude, compartida públicamente por enlace: https://claude.ai/artifact/LP4m3DByoaQjP5JdgjV5x9 — fuente `prototipo/`; para actualizarla, republicar esos 6 archivos. Al día con `d376b79` (republicado 2026-12-03, versión 1796298149-4553; fuentes de Google cargan dentro de claude.ai, consola sin errores) · guion de entrevistas como doc privado de Claude (editable): https://claude.ai/artifact/7sgY6yc5Xeb7GSF84zs8fL — la fuente sigue siendo `docs/entrevistas-palermo-2026-12-02.md` · Repo GitHub: https://github.com/facundocapello-blip/gastro-turnos (privado, creado 2026-12-02)
 - Estable / rollback: no aplica
 - En curso: nadie
