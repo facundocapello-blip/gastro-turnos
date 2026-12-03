@@ -104,3 +104,9 @@ test("alternarDisponible cambia el interruptor del trabajador", () => {
   assert.equal(error, null);
   assert.equal(trabajador(estado, "w2").disponibleHoy, !antes);
 });
+
+test("cambiarSesion cambia quién usa la demo y valida ids", () => {
+  const { estado } = E.cambiarSesion(semilla(), { trabajadorId: "w3" });
+  assert.deepEqual(estado.sesion, { trabajadorId: "w3", negocioId: "n1" });
+  assert.ok(E.cambiarSesion(semilla(), { negocioId: "n99" }).error);
+});

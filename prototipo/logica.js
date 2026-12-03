@@ -81,3 +81,11 @@ export function metricas(turnos) {
     tasaCobertura: publicados ? redondear(cubiertos / publicados, 2) : 0,
   };
 }
+
+// ¿El turno empieza entre `desde` ("YYYY-MM-DDTHH:MM") y `desde + horas`?
+export function empiezaEnMenosDe(turno, desde, horas) {
+  const [fecha, hora] = desde.split("T");
+  const ref = diaUTC(fecha) + aMinutos(hora) * 60000;
+  const [inicio] = intervalo(turno);
+  return inicio >= ref && inicio - ref < horas * 3600000;
+}

@@ -307,6 +307,77 @@ function actualizarPiso(form, campo) {
   form.querySelector("#aviso-tarifa").innerHTML = aviso ? `<div class="aviso amarillo">${esc(aviso)}</div>` : "";
 }
 
+
+// ---------- pantallas: admin ----------
+const AHORA_DEMO = HOY_DEMO + "T12:00";
+
+const admin = {
+  tabs: [["inicio", "Inicio"], ["verificaciones", "Verificar"], ["sin-cubrir", "Sin cubrir"], ["sesion", "Ver como"]],
+  inicial: "inicio",
+  pantallas: {
+    inicio() {
+      const m = L.metricas(estado.turnos);
+      const urgentes = estado.turnos.filter((t) => t.estado === "abierto" && L.empiezaEnMenosDe(t, AHORA_DEMO, 24)).length;
+      const pendientes = estado.trabajadores.filter((w) => !w.verificado).length + estado.negocios.filter((n) => !n.verificado).length;
+      return `<h1>Panel del piloto · Palermo</h1>
+        <p class="tenue">Demo al ${fechaLarga(HOY_DEMO)} 12:00</p>
+        <div class="metricas">
+          <div class="tarjeta"><strong>${m.publicados}</strong><span class="tenue">publicados</span></div>
+          <div class="tarjeta"><strong>${m.cubiertos}</strong><span class="tenue">cubiertos</span></div>
+          <div class="tarjeta"><strong>${Math.round(m.tasaCobertura * 100)}%</strong><span class="tenue">cobertura</span></div>
+        </div>
+        ${urgentes ? `<a class="aviso rojo" style="display:block" href="#/admin/sin-cubrir">${urgentes} turno(s) abiertos empiezan en menos de 24 h →</a>`
+          : '<div class="aviso verde">No hay turnos urgentes sin cubrir.</div>'}
+        ${pendientes ? `<a class="aviso amarillo" style="display:block" href="#/admin/verificaciones">${pendientes} verificación(es) pendientes →</a>` : ""}
+        <p class="tenue">Métricas a seguir en el piloto: cobertura, tiempo hasta cubrir, no-shows y recompra a 30 días.</p>`;
+    },
+
+    verificaciones() {
+      const ws = estado.trabajadores.filter((w) => !w.verificado);
+      const ns = estado.negocios.filter((n) => !n.verificado);
+      const carnets = estado.trabajadores.filter((w) => w.carnet && (L.diasParaVencer(w.carnet, HOY_DEMO) <= 30));
+      const fila = (nombre, detalle, tipo, id) => `<div class="tarjeta"><div class="fila"><div><h2>${esc(nombre)}</h2>
+        <p class="tenue">${esc(detalle)}</p></div>
+        <button class="boton chico" data-accion="aprobar" data-tipo="${tipo}" data-id="${id}">Aprobar</button></div></div>`;
+      return `<h1>Verificaciones</h1>
+        <h3>Trabajadores</h3>${ws.length ? ws.map((w) => fila(w.nombre, "DNI y CUIL cargados · revisar fotos", "trabajador", w.id)).join("") : '<p class="tenue">Nada pendiente.</p>'}
+        <h3>Negocios</h3>${ns.length ? ns.map((n) => fila(n.nombre, `CUIT cargado · ${n.direccion}`, "negocio", n.id)).join("") : '<p class="tenue">Nada pendiente.</p>'}
+        <h3>Carnets vencidos o por vencer</h3>
+        ${carnets.length ? carnets.map((w) => {
+          const d = L.diasParaVencer(w.carnet, HOY_DEMO);
+          return `<div class="tarjeta"><div class="fila"><h2>${esc(w.nombre)}</h2>
+            <span class="chip ${d < 0 ? "error" : "aviso"}">${d < 0 ? "Vencido" : `Vence en ${d} días`}</span></div></div>`;
+        }).join("") : '<p class="tenue">Todos al día.</p>'}`;
+    },
+
+    "sin-cubrir"() {
+      const abiertos = estado.turnos.filter((t) => t.estado === "abierto")
+        .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.inicio.localeCompare(b.inicio));
+      if (!abiertos.length) return `<h1>Sin cubrir</h1><p class="tenue">Todos los turnos están cubiertos.</p>`;
+      return `<h1>Sin cubrir</h1>` + abiertos.map((t) => {
+        const urgente = L.empiezaEnMenosDe(t, AHORA_DEMO, 24);
+        return `<div class="tarjeta"><div class="fila"><h2>${esc(rolEtiqueta(t.rol))}</h2>
+          ${urgente ? '<span class="chip error">&lt; 24 h</span>' : ""}</div>
+          <p>${esc(negocioDe(t).nombre)}</p>
+          <p class="tenue">${fechaCorta(t.fecha)} · ${t.inicio}–${t.fin} · ${t.asignados.length}/${t.cupo} · ${t.postulantes.length} postulantes</p></div>`;
+      }).join("");
+    },
+
+    sesion() {
+      const opt = (lista, actual) => lista.map((x) =>
+        `<option value="${x.id}" ${x.id === actual ? "selected" : ""}>${esc(x.nombre)}</option>`).join("");
+      return `<h1>Ver como…</h1>
+        <p class="tenue">Para la demo en entrevistas: elegí qué trabajador y qué negocio están usando la app.</p>
+        <div class="tarjeta"><label>Trabajador</label>
+          <select data-sesion="trabajadorId">${opt(estado.trabajadores, estado.sesion.trabajadorId)}</select>
+          <a class="boton secundario" href="#/trabajador/turnos">Ir a la vista Trabajador</a></div>
+        <div class="tarjeta"><label>Negocio</label>
+          <select data-sesion="negocioId">${opt(estado.negocios, estado.sesion.negocioId)}</select>
+          <a class="boton secundario" href="#/negocio/turnos">Ir a la vista Negocio</a></div>`;
+    },
+  },
+};
+
 // ---------- acciones (clicks con data-accion) ----------
 const ACCIONES = {
   reiniciar() {
@@ -342,10 +413,11 @@ const ACCIONES = {
     aplicar(r, "¡Gracias por valorar!");
   },
   favorito: (d) => aplicar(E.alternarFavorito(estado, miNegocio().id, d.trabajador)),
+  aprobar: (d) => aplicar(E.verificar(estado, d.tipo, d.id), "Aprobado"),
 };
 
 // ---------- router ----------
-export const VISTAS = { trabajador, negocio };
+export const VISTAS = { trabajador, negocio, admin };
 
 function ruta() {
   const [vista = "trabajador", pantalla, id] = location.hash.replace(/^#\/?/, "").split("/");
@@ -375,6 +447,8 @@ if (typeof document !== "undefined") {
     if (el) ACCIONES[el.dataset.accion]?.(el.dataset, el);
     const form = ev.target.closest('form[data-form="publicar"]');
     if (form) actualizarPiso(form, ev.target.name);
+    const sel = ev.target.closest("select[data-sesion]");
+    if (sel) aplicar(E.cambiarSesion(estado, { [sel.dataset.sesion]: sel.value }), "Sesión cambiada");
   });
   document.addEventListener("input", (ev) => {
     const form = ev.target.closest('form[data-form="publicar"]');

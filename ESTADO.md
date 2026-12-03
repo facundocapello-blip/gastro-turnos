@@ -7,14 +7,15 @@
 - Publicado: nada · Repo GitHub: https://github.com/facundocapello-blip/gastro-turnos (privado, creado 2026-12-02)
 - Estable / rollback: no aplica
 - En curso: nadie
-- Qué se hizo: investigación inicial (`docs/investigacion-2026-12-02.md`) y ajustes para CABA (`docs/caba-2026-12-02.md`).
-- Pruebas reales: no aplica (sin código).
+- Qué se hizo: investigación (`docs/investigacion-2026-12-02.md`, `docs/caba-2026-12-02.md`) y prototipo navegable del MVP en `prototipo/` (plan `docs/superpowers/plans/2026-12-02-prototipo-navegable.md`).
+- Pruebas reales: `npm test` → 19/19 PASS (2026-12-02). Recorrido manual en navegador (localhost:8080): publicar con tarifa bajo piso → postularse → elegir → fichar entrada/salida → valorar → favorito; admin aprobar, métricas, «ver como» trabajador con carnet vencido; vista 375×812; consola sin errores.
 - Pendiente / errores: datos 🟡/🔴 sin verificar (alícuota IIBB, escala homologada, cantidad de locales); habilitación AGC para plataforma sin local es inferencia.
-- Próxima tarea recomendada: armar guion de entrevistas para Palermo (10 negocios + 10 trabajadores); consulta abogado laboralista y contador.
+- Próxima tarea recomendada: usar el prototipo en las entrevistas de Palermo (armar guion de 10 negocios + 10 trabajadores); consulta abogado laboralista y contador.
 - Ramas remotas abiertas: ninguna
 - Decisiones cerradas (no revertir): Argentina, CABA, polo piloto Palermo.
 
 ## Historial
+- 2026-12-02 — Prototipo navegable (HTML/JS vanilla, datos ficticios) con 19 tests (Claude Code).
 - 2026-12-02 — Polo piloto elegido: Palermo (Claude Code).
 - 2026-12-02 — Ciudad definida: CABA; agregado `docs/caba-2026-12-02.md` (Claude Code).
 - 2026-12-02 — Proyecto creado con la investigación inicial (Claude Code).

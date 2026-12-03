@@ -120,3 +120,11 @@ export function alternarDisponible(estado, trabajadorId) {
     w.disponibleHoy = !w.disponibleHoy;
   });
 }
+
+export function cambiarSesion(estado, { trabajadorId, negocioId }) {
+  return conCopia(estado, (s) => {
+    if (trabajadorId !== undefined && !buscarTrabajador(s, trabajadorId)) return "Trabajador inexistente";
+    if (negocioId !== undefined && !buscarNegocio(s, negocioId)) return "Negocio inexistente";
+    s.sesion = { ...s.sesion, ...(trabajadorId && { trabajadorId }), ...(negocioId && { negocioId }) };
+  });
+}

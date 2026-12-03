@@ -44,3 +44,12 @@ test("promedio y métricas con vacíos", () => {
   const ts = [{ estado: "cubierto" }, { estado: "abierto" }, { estado: "finalizado" }, { estado: "cancelado" }];
   assert.deepEqual(L.metricas(ts), { publicados: 3, cubiertos: 2, tasaCobertura: 0.67 });
 });
+
+test("empiezaEnMenosDe cuenta solo turnos futuros dentro de la ventana", () => {
+  const t = (fecha, inicio) => ({ fecha, inicio, fin: "23:00" });
+  const desde = "2026-12-05T12:00";
+  assert.equal(L.empiezaEnMenosDe(t("2026-12-05", "20:00"), desde, 24), true);
+  assert.equal(L.empiezaEnMenosDe(t("2026-12-06", "11:00"), desde, 24), true);
+  assert.equal(L.empiezaEnMenosDe(t("2026-12-06", "19:00"), desde, 24), false);
+  assert.equal(L.empiezaEnMenosDe(t("2026-12-04", "20:00"), desde, 24), false);
+});
