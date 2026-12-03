@@ -117,3 +117,10 @@ export function horaDeFichada(turno, tipo) {
 export function necesitaCarnet(trabajador) {
   return trabajador.roles.some((r) => ROLES_CON_CARNET.includes(r));
 }
+
+// Estado del turno tal como lo ve el trabajador: si ya lo eligieron, «asignado»
+// aunque al negocio todavía le falte cubrir cupo.
+export function estadoParaTrabajador(turno, trabajadorId) {
+  const elegido = turno.asignados.includes(trabajadorId);
+  return elegido && ["abierto", "cubierto"].includes(turno.estado) ? "asignado" : turno.estado;
+}

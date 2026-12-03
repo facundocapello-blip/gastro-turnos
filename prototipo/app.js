@@ -59,10 +59,10 @@ const estrellasTexto = (vals) => {
 };
 const ESTADO_TURNO = {
   abierto: ["Abierto", "primario"], cubierto: ["Cubierto", "ok"], en_curso: ["En curso", "aviso"],
-  finalizado: ["Finalizado", ""], cancelado: ["Cancelado", "error"],
+  finalizado: ["Finalizado", ""], cancelado: ["Cancelado", "error"], asignado: ["Asignado", "ok"],
 };
-const chipEstado = (t) => {
-  const [txt, cls] = ESTADO_TURNO[t.estado];
+const chipEstado = (t, trabajadorId) => {
+  const [txt, cls] = ESTADO_TURNO[trabajadorId ? L.estadoParaTrabajador(t, trabajadorId) : t.estado];
   return `<span class="chip ${cls}">${txt}</span>`;
 };
 const estrellas = (accion, datos) =>
@@ -160,7 +160,7 @@ const trabajador = {
         const f = t.fichadas[w.id] ?? {};
         const situacion = L.estadoPostulacion(t, w.id);
         let extra = situacion === "esperando" ? `<span class="chip primario">Postulado</span>`
-          : situacion === "no_elegido" ? `<span class="chip error">No elegido</span>` : chipEstado(t);
+          : situacion === "no_elegido" ? `<span class="chip error">No elegido</span>` : chipEstado(t, w.id);
         const fichada = L.accionFichada(t, w.id);
         if (fichada === "entrada")
           extra += `<button class="boton" data-accion="entrada" data-turno="${t.id}">Escanear QR de entrada</button>`;
@@ -413,7 +413,7 @@ const ACCIONES = {
     if (aplicar(E.publicarTurno(estado, miNegocio().id, datos), "Turno publicado"))
       location.hash = `#/negocio/turno/${estado.turnos.at(-1).id}`;
   },
-  elegir: (d) => aplicar(E.asignar(estado, d.turno, d.trabajador), "Asignado. Le avisamos por WhatsApp."),
+  elegir: (d) => aplicar(E.asignar(estado, d.turno, d.trabajador), "Asignado. Lo ve en «Mis turnos» (en la demo no se envían mensajes)."),
   cancelar(d) {
     if (porCancelar !== d.turno) {
       porCancelar = d.turno;

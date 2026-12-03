@@ -93,3 +93,11 @@ test("necesitaCarnet solo para roles de cocina o barra", () => {
   assert.equal(L.necesitaCarnet({ roles: ["mozo", "eventos"] }), false);
   assert.equal(L.necesitaCarnet({ roles: ["mozo", "barman"] }), true);
 });
+
+test("estadoParaTrabajador muestra Asignado aunque falte cubrir cupo", () => {
+  const t = { estado: "abierto", asignados: ["w1"], postulantes: ["w1", "w5"] };
+  assert.equal(L.estadoParaTrabajador(t, "w1"), "asignado");
+  assert.equal(L.estadoParaTrabajador({ ...t, estado: "cubierto" }, "w1"), "asignado");
+  assert.equal(L.estadoParaTrabajador({ ...t, estado: "en_curso" }, "w1"), "en_curso");
+  assert.equal(L.estadoParaTrabajador(t, "w5"), "abierto");
+});
