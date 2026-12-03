@@ -101,3 +101,16 @@ test("estadoParaTrabajador muestra Asignado aunque falte cubrir cupo", () => {
   assert.equal(L.estadoParaTrabajador({ ...t, estado: "en_curso" }, "w1"), "en_curso");
   assert.equal(L.estadoParaTrabajador(t, "w5"), "abierto");
 });
+
+test("terminaAlDiaSiguiente detecta turnos que cruzan medianoche", () => {
+  assert.equal(L.terminaAlDiaSiguiente("20:00", "00:30"), true);
+  assert.equal(L.terminaAlDiaSiguiente("20:00", "20:00"), true);
+  assert.equal(L.terminaAlDiaSiguiente("11:00", "16:00"), false);
+});
+
+test("costoTurno multiplica tarifa, horas y cupo", () => {
+  assert.deepEqual(L.costoTurno({ tarifaHora: 6500, inicio: "20:00", fin: "00:30", cupo: 2 }),
+    { horas: 4.5, porPersona: 29250, total: 58500 });
+  assert.deepEqual(L.costoTurno({ tarifaHora: 0, inicio: "11:00", fin: "16:00", cupo: 1 }),
+    { horas: 5, porPersona: 0, total: 0 });
+});

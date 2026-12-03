@@ -110,3 +110,23 @@ test("cambiarSesion cambia quién usa la demo y valida ids", () => {
   assert.deepEqual(estado.sesion, { trabajadorId: "w3", negocioId: "n1" });
   assert.ok(E.cambiarSesion(semilla(), { negocioId: "n99" }).error);
 });
+
+test("retirarPostulacion saca al postulante de un turno abierto", () => {
+  const { estado } = E.postular(semilla(), "t1", "w1");
+  const r = E.retirarPostulacion(estado, "t1", "w1");
+  assert.equal(r.error, null);
+  assert.deepEqual(turno(r.estado, "t1").postulantes, []);
+  assert.equal(E.retirarPostulacion(semilla(), "t1", "w1").error, "No estás postulado a este turno");
+});
+
+test("liberarTurno: el asignado avisa que no va y el turno vuelve a abrirse", () => {
+  const r = E.liberarTurno(semilla(), "t6", "w8"); // t6 cubierto por w8
+  assert.equal(r.error, null);
+  const t6 = turno(r.estado, "t6");
+  assert.equal(t6.estado, "abierto");
+  assert.deepEqual(t6.asignados, []);
+  assert.deepEqual(t6.postulantes, []);
+  assert.equal(E.liberarTurno(semilla(), "t7", "w4").error, "Ya no podés liberar este turno");
+  let { estado } = E.ficharEntrada(semilla(), "t6", "w8", "08:00");
+  assert.equal(E.liberarTurno(estado, "t6", "w8").error, "Ya no podés liberar este turno");
+});

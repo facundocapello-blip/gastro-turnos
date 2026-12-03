@@ -128,3 +128,25 @@ export function cambiarSesion(estado, { trabajadorId, negocioId }) {
     s.sesion = { ...s.sesion, ...(trabajadorId && { trabajadorId }), ...(negocioId && { negocioId }) };
   });
 }
+
+export function retirarPostulacion(estado, turnoId, trabajadorId) {
+  return conCopia(estado, (s) => {
+    const t = buscarTurno(s, turnoId);
+    if (!t?.postulantes.includes(trabajadorId) || t.asignados.includes(trabajadorId))
+      return "No estás postulado a este turno";
+    t.postulantes = t.postulantes.filter((id) => id !== trabajadorId);
+  });
+}
+
+// El asignado avisa que no puede ir (antes de fichar la entrada): libera el lugar y el turno se reabre.
+export function liberarTurno(estado, turnoId, trabajadorId) {
+  return conCopia(estado, (s) => {
+    const t = buscarTurno(s, turnoId);
+    if (!t?.asignados.includes(trabajadorId)) return "No estás asignado a este turno";
+    if (!["abierto", "cubierto"].includes(t.estado) || t.fichadas[trabajadorId]?.entrada)
+      return "Ya no podés liberar este turno";
+    t.asignados = t.asignados.filter((id) => id !== trabajadorId);
+    t.postulantes = t.postulantes.filter((id) => id !== trabajadorId);
+    t.estado = "abierto";
+  });
+}

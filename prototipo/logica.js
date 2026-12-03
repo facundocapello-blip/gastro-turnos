@@ -34,6 +34,17 @@ export function horasEntre(inicio, fin) {
   return redondear(duracionMin(inicio, fin) / 60, 2);
 }
 
+export function terminaAlDiaSiguiente(inicio, fin) {
+  return aMinutos(fin) <= aMinutos(inicio);
+}
+
+// Lo que paga el negocio (bruto, sin cargas ni comisión): por persona y por el cupo completo.
+export function costoTurno({ tarifaHora, inicio, fin, cupo }) {
+  const horas = horasEntre(inicio, fin);
+  const porPersona = Math.round(tarifaHora * horas);
+  return { horas, porPersona, total: porPersona * cupo };
+}
+
 export function diasParaVencer(carnet, hoy) {
   if (!carnet?.vencimiento) return null;
   return Math.round((diaUTC(carnet.vencimiento) - diaUTC(hoy)) / DIA_MS);

@@ -142,9 +142,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; 
 .interruptor { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-family: var(--titulo); font-size: var(--t-16); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .interruptor input { width: 22px; height: 22px; min-height: 0; accent-color: var(--tinta); }
 
-.estrellas button { min-width: 44px; min-height: 44px; padding: 0; background: none; border: 0; font-size: 26px; color: #b9b1a3; cursor: pointer; transition: color .15s, transform .15s; }
-.estrellas:hover button { color: var(--tinta); }
-.estrellas button:hover ~ button { color: #b9b1a3; }
+.estrellas button { min-width: 44px; min-height: 44px; padding: 0; background: none; border: 0; font-size: var(--t-32); line-height: 1; color: #8a8275; cursor: pointer; transition: color .15s, transform .15s; }
+/* al pasar o enfocar, se pintan las estrellas hasta la elegida (sin elegir: #8a8275, 3,6:1 sobre el ticket) */
+.estrellas:hover button, .estrellas:has(button:focus-visible) button { color: var(--sello); }
+.estrellas button:hover ~ button, .estrellas button:focus-visible ~ button { color: #8a8275; }
 .estrellas button:active { transform: scale(.9); }
 .estrellas button.on { color: var(--sello); }
 
@@ -181,3 +182,12 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; 
     to { clip-path: inset(0 0 -20px 0); transform: none; }
   }
 }
+
+/* ---------- cobro, costo total y confirmaciones ---------- */
+.cobro .monto { font-size: var(--t-32); margin-bottom: 6px; }
+.costo { display: grid; gap: 4px; margin-top: 16px; padding: 12px 14px; border: var(--trazo) dashed var(--tinta); border-radius: var(--radio-ui); background: var(--ticket); }
+.costo-rotulo { font-family: var(--dato); font-size: var(--t-12); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--gris-tinta); }
+.costo .tenue { font-family: var(--dato); font-size: var(--t-12); }
+.boton.peligro { background: var(--sello); }
+.boton.peligro:hover { background: #a50d26; }
+.confirmar .dos .boton { margin-top: 8px; }

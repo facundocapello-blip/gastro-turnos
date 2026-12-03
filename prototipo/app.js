@@ -20,7 +20,10 @@ export function guardar(estado) {
   try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch { /* sin almacenamiento: la demo sigue en memoria */ }
 }
 
-let porCancelar = null; // confirmación en dos toques (confirm() no anda dentro de un iframe)
+// Confirmación visible en la misma pantalla (confirm() no anda dentro de un iframe); se cierra sola a los 5 s.
+let confirmando = null;
+let confirmTimer;
+const cerrarConfirmacion = () => { confirmando = null; clearTimeout(confirmTimer); };
 
 let estado = cargar();
 const valorados = new Set(); // valoraciones hechas en esta sesión de demo
@@ -46,6 +49,7 @@ const negocioDe = (t) => estado.negocios.find((n) => n.id === t.negocioId);
 const trabajadorPorId = (id) => estado.trabajadores.find((w) => w.id === id);
 const turnoPorId = (id) => estado.turnos.find((t) => t.id === id);
 const pesos = (n) => "$" + Math.round(n).toLocaleString("es-AR");
+const horasTxt = (t) => L.horasEntre(t.inicio, t.fin).toLocaleString("es-AR");
 const pagoTotal = (t) => t.tarifaHora * L.horasEntre(t.inicio, t.fin);
 const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 const fechaCorta = (f) => {
@@ -65,9 +69,28 @@ const chipEstado = (t, trabajadorId) => {
   const [txt, cls] = ESTADO_TURNO[trabajadorId ? L.estadoParaTrabajador(t, trabajadorId) : t.estado];
   return `<span class="chip ${cls}">${txt}</span>`;
 };
-const estrellas = (accion, datos) =>
-  `<div class="estrellas">${[1, 2, 3, 4, 5].map((n) =>
-    `<button type="button" data-accion="${accion}" data-puntaje="${n}" ${datos} aria-label="${n} estrellas">★</button>`).join("")}</div>`;
+const estrellas = (accion, datos, quien) =>
+  `<div class="estrellas" role="group" aria-label="Valorá ${esc(quien)} de 1 a 5 estrellas">${[1, 2, 3, 4, 5].map((n) =>
+    `<button type="button" data-accion="${accion}" data-puntaje="${n}" ${datos} aria-label="${n} ${n === 1 ? "estrella" : "estrellas"}">★</button>`).join("")}</div>`;
+
+// Botón que pide confirmación: el primer toque muestra la pregunta con «Sí» y «No».
+function confirmable({ clave, etiqueta, pregunta, si, accion, datos }) {
+  if (confirmando !== clave)
+    return `<button type="button" class="boton secundario" data-accion="pedir-confirmacion" data-clave="${clave}">${etiqueta}</button>`;
+  return `<div class="aviso rojo confirmar" role="group" aria-labelledby="confirmar-pregunta">
+    <p id="confirmar-pregunta"><strong>${pregunta}</strong></p>
+    <div class="dos"><button type="button" class="boton peligro" data-accion="${accion}" ${datos}>${si}</button>
+      <button type="button" class="boton secundario" data-accion="descartar-confirmacion">No</button></div>
+    <p class="tenue">Si no elegís, se cierra en 5 segundos.</p></div>`;
+}
+const noPuedoIr = (t) => confirmable({
+  clave: `liberar:${t.id}`, etiqueta: "No puedo ir",
+  pregunta: "¿Liberás tu lugar? El turno se vuelve a publicar y el negocio queda avisado.",
+  si: "Sí, libero el lugar", accion: "liberar", datos: `data-turno="${t.id}"`,
+});
+const botonRetirar = (t) =>
+  `<button type="button" class="boton secundario" data-accion="retirar" data-turno="${t.id}">Retirar postulación</button>`;
+const puedeLiberar = (t, wid) => t.asignados.includes(wid) && ["abierto", "cubierto"].includes(t.estado) && !t.fichadas[wid]?.entrada;
 
 let toastTimer;
 function toast(texto, esError = false) {
@@ -101,7 +124,7 @@ function tarjetaTurno(t, href, extra = "") {
   return `<a class="tarjeta" href="${href}">
     <div class="fila"><h2>${esc(rolEtiqueta(t.rol))}</h2><span class="monto">${pesos(pagoTotal(t))}</span></div>
     <p>${esc(neg.nombre)} · <span class="tenue">${esc(neg.barrio)}</span></p>
-    <p class="tenue">${fechaCorta(t.fecha)} · ${t.inicio}–${t.fin} · ${L.horasEntre(t.inicio, t.fin)} h · ${pesos(t.tarifaHora)}/h</p>
+    <p class="tenue">${fechaCorta(t.fecha)} · ${t.inicio}–${t.fin} · ${horasTxt(t)} h · ${pesos(t.tarifaHora)}/h</p>
     ${extra}</a>`;
 }
 
@@ -128,8 +151,8 @@ const trabajador = {
       const w = yo();
       const neg = negocioDe(t);
       const accion = {
-        asignado: `<div class="aviso verde">¡Estás asignado! Revisalo en «Mis turnos».</div>`,
-        esperando: `<div class="aviso amarillo">Postulado · esperando que el negocio elija.</div>`,
+        asignado: `<div class="aviso verde">¡Estás asignado! Revisalo en «Mis turnos».</div>${puedeLiberar(t, w.id) ? noPuedoIr(t) : ""}`,
+        esperando: `<div class="aviso amarillo">Postulado · esperando que el negocio elija.</div>${botonRetirar(t)}`,
         disponible: `<button class="boton" data-accion="postular" data-turno="${t.id}">Postularme</button>`,
         cancelado: `<div class="aviso rojo">El negocio canceló este turno.</div>`,
         no_elegido: `<div class="aviso rojo">El negocio eligió a otra persona. ¡Seguí postulándote!</div>`,
@@ -138,10 +161,15 @@ const trabajador = {
       return `<a class="link" href="#/trabajador/turnos">← Volver</a>
         <h1>${esc(rolEtiqueta(t.rol))} · ${esc(neg.nombre)}</h1>
         <div class="tarjeta">
-          <p><strong>${fechaCorta(t.fecha)}</strong> · ${t.inicio}–${t.fin} (${L.horasEntre(t.inicio, t.fin)} h)</p>
+          <p><strong>${fechaCorta(t.fecha)}</strong> · ${t.inicio}–${t.fin} (${horasTxt(t)} h)${L.terminaAlDiaSiguiente(t.inicio, t.fin) ? " · termina al día siguiente" : ""}</p>
           <p>${esc(neg.direccion)}, ${esc(neg.barrio)}</p>
-          <p class="monto">${pesos(pagoTotal(t))} <span class="tenue">(${pesos(t.tarifaHora)}/h)</span></p>
           <p class="tenue">Negocio: ${estrellasTexto(neg.valoraciones)} ${neg.verificado ? '<span class="chip ok">Verificado</span>' : ""}</p>
+        </div>
+        <div class="tarjeta cobro">
+          <p class="monto">Cobrás ${pesos(pagoTotal(t))}</p>
+          <p>${horasTxt(t)} h × ${pesos(t.tarifaHora)}/h · bruto</p>
+          <p><strong>Cuándo:</strong> dentro de las 72 h de fichar la salida.<br><strong>Cómo:</strong> transferencia a tu CBU o CVU.</p>
+          <p class="tenue">Condiciones de ejemplo, a validar en el piloto.</p>
         </div>
         <div class="tarjeta"><p><strong>Dress code:</strong> ${esc(t.dressCode || "—")}</p>
           <p><strong>Notas:</strong> ${esc(t.notas || "—")}</p>
@@ -159,18 +187,19 @@ const trabajador = {
         const asignado = t.asignados.includes(w.id);
         const f = t.fichadas[w.id] ?? {};
         const situacion = L.estadoPostulacion(t, w.id);
-        let extra = situacion === "esperando" ? `<span class="chip primario">Postulado</span>`
+        let extra = situacion === "esperando" ? `<span class="chip primario">Postulado</span>${botonRetirar(t)}`
           : situacion === "no_elegido" ? `<span class="chip error">No elegido</span>` : chipEstado(t, w.id);
         const fichada = L.accionFichada(t, w.id);
         if (fichada === "entrada")
           extra += `<button class="boton" data-accion="entrada" data-turno="${t.id}">Escanear QR de entrada</button>`;
+        if (puedeLiberar(t, w.id)) extra += noPuedoIr(t);
         if (fichada === "salida")
           extra += `<p class="tenue">Entrada ${f.entrada}</p><button class="boton" data-accion="salida" data-turno="${t.id}">Escanear QR de salida</button>`;
         if (asignado && t.estado === "finalizado") {
           extra += f.entrada ? `<p class="tenue">Trabajaste ${f.entrada}–${f.salida ?? "?"}</p>` : "";
           extra += valorados.has(`w:${t.id}`)
             ? `<p class="tenue">¡Gracias por valorar!</p>`
-            : `<p>Valorá al negocio:</p>${estrellas("valorar-negocio", `data-turno="${t.id}" data-negocio="${t.negocioId}"`)}`;
+            : `<p>Valorá al negocio:</p>${estrellas("valorar-negocio", `data-turno="${t.id}" data-negocio="${t.negocioId}"`, negocioDe(t).nombre)}`;
         }
         return `<div class="tarjeta">${tarjetaTurno(t, `#/trabajador/turno/${t.id}`).replace(/^<a class="tarjeta"/, '<a class="link-tarjeta"')}${extra}</div>`;
       };
@@ -223,20 +252,23 @@ const negocio = {
       const invitado = invitadoId ? trabajadorPorId(invitadoId) : null;
       const rol = invitado?.roles[0] ?? "mozo";
       const piso = pisoDe(rol);
+      const inicial = { tarifaHora: piso, inicio: "20:00", fin: "00:00", cupo: 1, fecha: FECHA_DEFECTO };
       return `<h1>Publicá un turno</h1>
         <form data-form="publicar" class="tarjeta">
-          <label>Rol</label>
-          <select name="rol">${ROLES.map((r) => `<option value="${r.id}" ${r.id === rol ? "selected" : ""}>${r.etiqueta}</option>`).join("")}</select>
-          <div class="dos"><div><label>Cupo</label><input name="cupo" type="number" min="1" max="10" value="1" required></div>
-            <div><label>Fecha</label><input name="fecha" type="date" value="${FECHA_DEFECTO}" min="${HOY_DEMO}" required></div></div>
-          <div class="dos"><div><label>Desde</label><input name="inicio" type="time" value="20:00" required></div>
-            <div><label>Hasta</label><input name="fin" type="time" value="00:00" required></div></div>
-          <label>Tarifa por hora ($)</label>
-          <input name="tarifaHora" type="number" min="1" step="1" value="${piso}" required>
+          <label for="f-rol">Rol</label>
+          <select id="f-rol" name="rol">${ROLES.map((r) => `<option value="${r.id}" ${r.id === rol ? "selected" : ""}>${r.etiqueta}</option>`).join("")}</select>
+          <div class="dos"><div><label for="f-cupo">Cupo</label><input id="f-cupo" name="cupo" type="number" min="1" max="10" value="1" required></div>
+            <div><label for="f-fecha">Fecha</label><input id="f-fecha" name="fecha" type="date" value="${FECHA_DEFECTO}" min="${HOY_DEMO}" required></div></div>
+          <div class="dos"><div><label for="f-inicio">Desde</label><input id="f-inicio" name="inicio" type="time" value="20:00" required></div>
+            <div><label for="f-fin">Hasta</label><input id="f-fin" name="fin" type="time" value="00:00" required aria-describedby="f-dia-siguiente"></div></div>
+          <p class="tenue" id="f-dia-siguiente">${textoDiaSiguiente(inicial)}</p>
+          <label for="f-tarifa">Tarifa por hora ($)</label>
+          <input id="f-tarifa" name="tarifaHora" type="number" min="1" step="1" value="${piso}" required aria-describedby="piso-texto aviso-tarifa">
           <p class="tenue" id="piso-texto">Piso sugerido: ${pesos(piso)}/h (valores de ejemplo, no oficiales)</p>
-          <div id="aviso-tarifa"></div>
-          <label>Dress code</label><input name="dressCode" placeholder="Ej.: remera negra y jean">
-          <label>Notas</label><textarea name="notas" rows="2" placeholder="Ej.: salón de 40 cubiertos">${invitado ? esc("Invitación a " + invitado.nombre) : ""}</textarea>
+          <div id="aviso-tarifa" aria-live="polite"></div>
+          <div class="costo" id="costo" aria-live="polite">${textoCosto(inicial)}</div>
+          <label for="f-dress">Dress code</label><input id="f-dress" name="dressCode" placeholder="Ej.: remera negra y jean">
+          <label for="f-notas">Notas</label><textarea id="f-notas" name="notas" rows="2" placeholder="Ej.: salón de 40 cubiertos">${invitado ? esc("Invitación a " + invitado.nombre) : ""}</textarea>
           <button class="boton" type="submit">Publicar turno</button>
         </form>`;
     },
@@ -270,8 +302,12 @@ const negocio = {
       const qr = ["cubierto", "en_curso"].includes(t.estado)
         ? `<h3>QR del local</h3><p class="tenue">El equipo lo escanea al entrar y al salir.</p><div class="qr"><span>${t.id}</span></div>` : "";
       const valorar = t.estado === "finalizado" ? `<a class="boton" href="#/negocio/valorar/${t.id}">Valorar al equipo</a>` : "";
-      const cancelar = ["abierto", "cubierto"].includes(t.estado)
-        ? `<button class="boton secundario" data-accion="cancelar" data-turno="${t.id}">Cancelar turno</button>` : "";
+      const avisados = new Set([...t.postulantes, ...t.asignados]).size;
+      const cancelar = ["abierto", "cubierto"].includes(t.estado) ? confirmable({
+        clave: `cancelar:${t.id}`, etiqueta: "Cancelar turno",
+        pregunta: `¿Cancelás este turno? ${avisados ? `Se avisa a ${avisados} ${avisados === 1 ? "persona" : "personas"}.` : "Nadie se postuló todavía."}`,
+        si: "Sí, cancelar", accion: "cancelar", datos: `data-turno="${t.id}"`,
+      }) : "";
       return `<a class="link" href="#/negocio/turnos">← Volver</a>
         <h1>${esc(rolEtiqueta(t.rol))} · ${fechaCorta(t.fecha)}</h1>
         <div class="tarjeta"><div class="fila"><span>${t.inicio}–${t.fin} · ${pesos(t.tarifaHora)}/h</span>${chipEstado(t)}</div>
@@ -290,7 +326,7 @@ const negocio = {
           const esFav = neg.favoritos.includes(w.id);
           return `<div class="tarjeta"><h2>${esc(w.nombre)}</h2>
             ${yaValorado ? '<p class="tenue">¡Gracias por valorar!</p>'
-              : estrellas("valorar-trabajador", `data-turno="${t.id}" data-trabajador="${w.id}"`)}
+              : estrellas("valorar-trabajador", `data-turno="${t.id}" data-trabajador="${w.id}"`, w.nombre)}
             <button class="boton ${esFav ? "secundario" : ""}" data-accion="favorito" data-trabajador="${w.id}">
               ${esFav ? "Quitar de favoritos" : "★ Agregar a favoritos"}</button></div>`;
         }).join("");
@@ -307,12 +343,33 @@ const negocio = {
   },
 };
 
-function actualizarPiso(form, campo) {
+function textoDiaSiguiente({ inicio, fin, fecha }) {
+  if (!inicio || !fin || !L.terminaAlDiaSiguiente(inicio, fin)) return "";
+  const d = new Date(fecha + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + 1);
+  const siguiente = fecha ? ` (${fechaCorta(d.toISOString().slice(0, 10))})` : "";
+  return `Termina al día siguiente${siguiente}.`;
+}
+
+function textoCosto({ tarifaHora, inicio, fin, cupo }) {
+  const tarifa = Number(tarifaHora), personas = Number(cupo);
+  if (!(tarifa > 0) || !(personas >= 1) || !inicio || !fin)
+    return `<span class="costo-rotulo">Total estimado</span><span class="tenue">Completá cupo, horario y tarifa.</span>`;
+  const c = L.costoTurno({ tarifaHora: tarifa, inicio, fin, cupo: personas });
+  return `<span class="costo-rotulo">Total estimado</span>
+    <span class="monto">${pesos(c.total)}</span>
+    <span class="tenue">${personas} ${personas === 1 ? "persona" : "personas"} × ${c.horas.toLocaleString("es-AR")} h × ${pesos(tarifa)}/h · bruto, sin cargas ni comisión</span>`;
+}
+
+function actualizarFormulario(form, campo) {
   const piso = pisoDe(form.rol.value);
   if (campo === "rol") form.tarifaHora.value = piso;
   form.querySelector("#piso-texto").textContent = `Piso sugerido: ${pesos(piso)}/h (valores de ejemplo, no oficiales)`;
   const { aviso } = L.validarTarifa(Number(form.tarifaHora.value), piso);
   form.querySelector("#aviso-tarifa").innerHTML = aviso ? `<div class="aviso amarillo">${esc(aviso)}</div>` : "";
+  const datos = Object.fromEntries(new FormData(form));
+  form.querySelector("#f-dia-siguiente").textContent = textoDiaSiguiente(datos);
+  form.querySelector("#costo").innerHTML = textoCosto(datos);
 }
 
 
@@ -376,11 +433,11 @@ const admin = {
         `<option value="${x.id}" ${x.id === actual ? "selected" : ""}>${esc(x.nombre)}</option>`).join("");
       return `<h1>Ver como…</h1>
         <p class="tenue">Para la demo en entrevistas: elegí qué trabajador y qué negocio están usando la app.</p>
-        <div class="tarjeta"><label>Trabajador</label>
-          <select data-sesion="trabajadorId">${opt(estado.trabajadores, estado.sesion.trabajadorId)}</select>
+        <div class="tarjeta"><label for="s-trabajador">Trabajador</label>
+          <select id="s-trabajador" data-sesion="trabajadorId">${opt(estado.trabajadores, estado.sesion.trabajadorId)}</select>
           <a class="boton secundario" href="#/trabajador/turnos">Ir a la vista Trabajador</a></div>
-        <div class="tarjeta"><label>Negocio</label>
-          <select data-sesion="negocioId">${opt(estado.negocios, estado.sesion.negocioId)}</select>
+        <div class="tarjeta"><label for="s-negocio">Negocio</label>
+          <select id="s-negocio" data-sesion="negocioId">${opt(estado.negocios, estado.sesion.negocioId)}</select>
           <a class="boton secundario" href="#/negocio/turnos">Ir a la vista Negocio</a></div>`;
     },
   },
@@ -414,13 +471,25 @@ const ACCIONES = {
       location.hash = `#/negocio/turno/${estado.turnos.at(-1).id}`;
   },
   elegir: (d) => aplicar(E.asignar(estado, d.turno, d.trabajador), "Asignado. Lo ve en «Mis turnos» (en la demo no se envían mensajes)."),
+  "pedir-confirmacion"(d) {
+    cerrarConfirmacion();
+    confirmando = d.clave;
+    confirmTimer = setTimeout(() => { confirmando = null; render(); }, 5000);
+    render();
+    document.querySelector('[data-accion="descartar-confirmacion"]')?.focus();
+  },
+  "descartar-confirmacion"() {
+    cerrarConfirmacion();
+    render();
+  },
   cancelar(d) {
-    if (porCancelar !== d.turno) {
-      porCancelar = d.turno;
-      return toast("Tocá «Cancelar turno» otra vez para confirmar. Se avisa a los postulantes.");
-    }
-    porCancelar = null;
-    aplicar(E.cancelarTurno(estado, d.turno), "Turno cancelado");
+    cerrarConfirmacion();
+    aplicar(E.cancelarTurno(estado, d.turno), "Turno cancelado. En la demo no se envían mensajes.");
+  },
+  retirar: (d) => aplicar(E.retirarPostulacion(estado, d.turno, yo().id), "Retiraste tu postulación"),
+  liberar(d) {
+    cerrarConfirmacion();
+    aplicar(E.liberarTurno(estado, d.turno, yo().id), "Liberaste el lugar. El turno se volvió a publicar.");
   },
   "valorar-trabajador": (d) => {
     const r = E.valorar(estado, { de: "negocio", turnoId: d.turno, aId: d.trabajador, puntaje: Number(d.puntaje) });
@@ -445,10 +514,13 @@ export function render() {
   const def = VISTAS[vista];
   const fn = def.pantallas[pantalla] ?? def.pantallas[def.inicial];
   document.getElementById("app").innerHTML = fn(id);
-  document.querySelectorAll("#selector a").forEach((a) =>
-    a.classList.toggle("activo", a.dataset.vista === vista));
+  document.querySelectorAll("#selector a").forEach((a) => {
+    const activo = a.dataset.vista === vista;
+    a.classList.toggle("activo", activo);
+    if (activo) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+  });
   document.getElementById("tabs").innerHTML = def.tabs.map(([p, txt]) =>
-    `<a href="#/${vista}/${p}" class="${p === pantalla ? "activo" : ""}">${txt}</a>`).join("");
+    `<a href="#/${vista}/${p}"${p === pantalla ? ' class="activo" aria-current="page"' : ""}>${txt}</a>`).join("");
 }
 
 if (typeof document !== "undefined") {
@@ -461,13 +533,13 @@ if (typeof document !== "undefined") {
     const el = ev.target.closest("input[data-accion]");
     if (el) ACCIONES[el.dataset.accion]?.(el.dataset, el);
     const form = ev.target.closest('form[data-form="publicar"]');
-    if (form) actualizarPiso(form, ev.target.name);
+    if (form) actualizarFormulario(form, ev.target.name);
     const sel = ev.target.closest("select[data-sesion]");
     if (sel) aplicar(E.cambiarSesion(estado, { [sel.dataset.sesion]: sel.value }), "Sesión cambiada");
   });
   document.addEventListener("input", (ev) => {
     const form = ev.target.closest('form[data-form="publicar"]');
-    if (form && ev.target.name === "tarifaHora") actualizarPiso(form, "tarifaHora");
+    if (form && ev.target.name !== "rol") actualizarFormulario(form, ev.target.name);
   });
   document.addEventListener("submit", (ev) => {
     const form = ev.target.closest("form[data-form]");
@@ -475,6 +547,6 @@ if (typeof document !== "undefined") {
     ev.preventDefault();
     ACCIONES[form.dataset.form]?.(Object.fromEntries(new FormData(form)), form);
   });
-  window.addEventListener("hashchange", render);
+  window.addEventListener("hashchange", () => { cerrarConfirmacion(); render(); });
   render();
 }
