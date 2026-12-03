@@ -112,3 +112,11 @@ export function cancelarTurno(estado, turnoId) {
     t.estado = "cancelado";
   });
 }
+
+export function alternarDisponible(estado, trabajadorId) {
+  return conCopia(estado, (s) => {
+    const w = buscarTrabajador(s, trabajadorId);
+    if (!w) return "Trabajador inexistente";
+    w.disponibleHoy = !w.disponibleHoy;
+  });
+}

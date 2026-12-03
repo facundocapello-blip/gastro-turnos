@@ -96,3 +96,11 @@ test("la semilla no tiene DNI ni CUIT reales", () => {
   assert.ok(ids.length > 0);
   assert.ok(ids.every((x) => x === "00-00000000-0"));
 });
+
+test("alternarDisponible cambia el interruptor del trabajador", () => {
+  const s0 = semilla();
+  const antes = trabajador(s0, "w2").disponibleHoy;
+  const { estado, error } = E.alternarDisponible(s0, "w2");
+  assert.equal(error, null);
+  assert.equal(trabajador(estado, "w2").disponibleHoy, !antes);
+});

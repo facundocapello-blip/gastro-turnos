@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turnos Gastro · prototipo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="telefono">
+    <header class="barra">
+      <div class="marca">Turnos Gastro <span class="tag">Palermo</span></div>
+      <nav class="selector" id="selector" aria-label="Vista">
+        <a href="#/trabajador" data-vista="trabajador">Trabajador</a>
+        <a href="#/negocio" data-vista="negocio">Negocio</a>
+        <a href="#/admin" data-vista="admin">Admin</a>
+      </nav>
+    </header>
+    <main id="app"></main>
+    <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+    <footer class="pie">
+      Prototipo · datos ficticios ·
+      <button type="button" class="link" data-accion="reiniciar">Reiniciar demo</button>
+    </footer>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
