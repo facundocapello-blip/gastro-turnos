@@ -7,12 +7,13 @@
 - Publicado: nada · Repo GitHub: https://github.com/facundocapello-blip/gastro-turnos (privado, creado 2026-12-02)
 - Estable / rollback: no aplica
 - En curso: nadie
-- Qué se hizo: investigación de competidores, marco legal argentino (Ley 27.802, LCT, Dec. 1694/2006, carnet manipulador), propuesta de MVP y modelo de negocio → `docs/investigacion-2026-12-02.md`.
+- Qué se hizo: investigación inicial (`docs/investigacion-2026-12-02.md`) y ajustes para CABA (`docs/caba-2026-12-02.md`).
 - Pruebas reales: no aplica (sin código).
-- Pendiente / errores: definir ciudad; datos 🟡/🔴 del informe sin verificar en fuentes oficiales.
-- Próxima tarea recomendada: Facundo indica la ciudad → ajustar informe local; armar guion de entrevistas (10 negocios + 10 trabajadores); consulta con abogado laboralista (modelos A/B/C).
+- Pendiente / errores: datos 🟡/🔴 sin verificar (alícuota IIBB, escala homologada, cantidad de locales); habilitación AGC para plataforma sin local es inferencia.
+- Próxima tarea recomendada: elegir polo piloto (Palermo o Microcentro/Recoleta); armar guion de entrevistas (10 negocios + 10 trabajadores); consulta abogado laboralista y contador.
 - Ramas remotas abiertas: ninguna
-- Decisiones cerradas (no revertir): país Argentina.
+- Decisiones cerradas (no revertir): Argentina, CABA.
 
 ## Historial
+- 2026-12-02 — Ciudad definida: CABA; agregado `docs/caba-2026-12-02.md` (Claude Code).
 - 2026-12-02 — Proyecto creado con la investigación inicial (Claude Code).

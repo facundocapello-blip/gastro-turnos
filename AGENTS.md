@@ -2,10 +2,10 @@
 
 > **Continuidad entre IA (obligatorio):** seguir `docs/PROTOCOLO-IA.md`. Carpeta oficial: `C:\Users\fcapello\work\proyectos\gastro-turnos`. Rama de trabajo: `main`. Estado de traspaso: bloque «Continuidad» de `ESTADO.md` (leerlo al empezar, reescribirlo al terminar).
 
-Leer `README.md` y `docs/investigacion-2026-12-02.md` primero.
+Leer `README.md`, `docs/investigacion-2026-12-02.md` y `docs/caba-2026-12-02.md` primero.
 
 ## Decisiones cerradas
-- País de lanzamiento: **Argentina** (ciudad a definir).
+- Lanzamiento: **Argentina, CABA** (decidido 2026-12-02). Ajustes locales en `docs/caba-2026-12-02.md`.
 - Etapa actual: investigación y validación; todavía no hay código.
 
 ## Reglas del proyecto
