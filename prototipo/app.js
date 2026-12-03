@@ -85,7 +85,7 @@ function confirmable({ clave, etiqueta, pregunta, si, accion, datos }) {
 }
 const noPuedoIr = (t) => confirmable({
   clave: `liberar:${t.id}`, etiqueta: "No puedo ir",
-  pregunta: "¿Liberás tu lugar? El turno se vuelve a publicar y el negocio queda avisado.",
+  pregunta: "¿Liberás tu lugar? El turno se vuelve a publicar. En la app real se avisaría al negocio.",
   si: "Sí, libero el lugar", accion: "liberar", datos: `data-turno="${t.id}"`,
 });
 const botonRetirar = (t) =>
@@ -138,7 +138,7 @@ const trabajador = {
       const hint = L.carnetVigente(w.carnet, HOY_DEMO) ? "" : avisoCarnet(w);
       if (!lista.length) {
         return `<h1>Turnos para vos</h1>${hint}
-          <div class="aviso amarillo">No hay turnos para tus roles ahora. Activá «Disponible hoy» y te avisamos.</div>`;
+          <div class="aviso amarillo">No hay turnos para tus roles ahora. En la app real, con «Disponible hoy» activado te avisaríamos.</div>`;
       }
       return `<h1>Turnos para vos</h1>${hint}
         ${lista.map((t) => tarjetaTurno(t, `#/trabajador/turno/${t.id}`,
@@ -153,7 +153,7 @@ const trabajador = {
       const accion = {
         asignado: `<div class="aviso verde">¡Estás asignado! Revisalo en «Mis turnos».</div>${puedeLiberar(t, w.id) ? noPuedoIr(t) : ""}`,
         esperando: `<div class="aviso amarillo">Postulado · esperando que el negocio elija.</div>${botonRetirar(t)}`,
-        disponible: `<button class="boton" data-accion="postular" data-turno="${t.id}">Postularme</button>`,
+        disponible: `<div class="accion-fija"><button class="boton" data-accion="postular" data-turno="${t.id}">Postularme · ${pesos(pagoTotal(t))}</button></div>`,
         cancelado: `<div class="aviso rojo">El negocio canceló este turno.</div>`,
         no_elegido: `<div class="aviso rojo">El negocio eligió a otra persona. ¡Seguí postulándote!</div>`,
         cerrado: `<div class="aviso rojo">Este turno ya no acepta postulaciones.</div>`,
@@ -191,10 +191,10 @@ const trabajador = {
           : situacion === "no_elegido" ? `<span class="chip error">No elegido</span>` : chipEstado(t, w.id);
         const fichada = L.accionFichada(t, w.id);
         if (fichada === "entrada")
-          extra += `<button class="boton" data-accion="entrada" data-turno="${t.id}">Escanear QR de entrada</button>`;
+          extra += `<button class="boton" data-accion="entrada" data-turno="${t.id}">Simular QR de entrada</button>`;
         if (puedeLiberar(t, w.id)) extra += noPuedoIr(t);
         if (fichada === "salida")
-          extra += `<p class="tenue">Entrada ${f.entrada}</p><button class="boton" data-accion="salida" data-turno="${t.id}">Escanear QR de salida</button>`;
+          extra += `<p class="tenue">Entrada ${f.entrada}</p><button class="boton" data-accion="salida" data-turno="${t.id}">Simular QR de salida</button>`;
         if (asignado && t.estado === "finalizado") {
           extra += f.entrada ? `<p class="tenue">Trabajaste ${f.entrada}–${f.salida ?? "?"}</p>` : "";
           extra += valorados.has(`w:${t.id}`)
@@ -266,10 +266,11 @@ const negocio = {
           <input id="f-tarifa" name="tarifaHora" type="number" min="1" step="1" value="${piso}" required aria-describedby="piso-texto aviso-tarifa">
           <p class="tenue" id="piso-texto">Piso sugerido: ${pesos(piso)}/h (valores de ejemplo, no oficiales)</p>
           <div id="aviso-tarifa" aria-live="polite"></div>
+          <div id="error-horario" aria-live="polite"></div>
           <div class="costo" id="costo" aria-live="polite">${textoCosto(inicial)}</div>
           <label for="f-dress">Dress code</label><input id="f-dress" name="dressCode" placeholder="Ej.: remera negra y jean">
-          <label for="f-notas">Notas</label><textarea id="f-notas" name="notas" rows="2" placeholder="Ej.: salón de 40 cubiertos">${invitado ? esc("Invitación a " + invitado.nombre) : ""}</textarea>
-          <button class="boton" type="submit">Publicar turno</button>
+          <label for="f-notas">Notas</label><textarea id="f-notas" name="notas" rows="2" placeholder="Ej.: salón de 40 cubiertos"></textarea>
+          <div class="accion-fija"><button class="boton" type="submit">Publicar turno</button></div>
         </form>`;
     },
 
@@ -298,14 +299,14 @@ const negocio = {
         const boton = asignado ? '<span class="chip ok">Asignado</span>'
           : t.estado === "abierto" ? `<button class="boton chico" data-accion="elegir" data-turno="${t.id}" data-trabajador="${w.id}">Elegir</button>` : "";
         return `<div class="tarjeta"><div class="fila"><h2>${esc(w.nombre)}</h2>${boton}</div>${badgesTrabajador(w, t)}${fichada}</div>`;
-      }).join("") : `<p class="tenue">Todavía no hay postulantes. Te avisamos apenas alguien se postule.</p>`;
+      }).join("") : `<p class="tenue">Todavía no hay postulantes. En la app real te avisaríamos cuando alguien se postule.</p>`;
       const qr = ["cubierto", "en_curso"].includes(t.estado)
         ? `<h3>QR del local</h3><p class="tenue">El equipo lo escanea al entrar y al salir.</p><div class="qr"><span>${t.id}</span></div>` : "";
       const valorar = t.estado === "finalizado" ? `<a class="boton" href="#/negocio/valorar/${t.id}">Valorar al equipo</a>` : "";
       const avisados = new Set([...t.postulantes, ...t.asignados]).size;
       const cancelar = ["abierto", "cubierto"].includes(t.estado) ? confirmable({
         clave: `cancelar:${t.id}`, etiqueta: "Cancelar turno",
-        pregunta: `¿Cancelás este turno? ${avisados ? `Se avisa a ${avisados} ${avisados === 1 ? "persona" : "personas"}.` : "Nadie se postuló todavía."}`,
+        pregunta: `¿Cancelás este turno? ${avisados ? `En la app real se avisaría a ${avisados} ${avisados === 1 ? "persona" : "personas"}.` : "Nadie se postuló todavía."}`,
         si: "Sí, cancelar", accion: "cancelar", datos: `data-turno="${t.id}"`,
       }) : "";
       return `<a class="link" href="#/negocio/turnos">← Volver</a>
@@ -338,7 +339,7 @@ const negocio = {
       return `<h1>Favoritos</h1>` + favs.map((w) => `<div class="tarjeta"><h2>${esc(w.nombre)}</h2>
         <p>${w.roles.map((r) => `<span class="chip">${esc(rolEtiqueta(r))}</span>`).join("")}</p>
         ${badgesTrabajador(w)}
-        <a class="boton secundario" href="#/negocio/publicar/${w.id}">Invitar a un turno</a></div>`).join("");
+        <a class="boton secundario" href="#/negocio/publicar/${w.id}">Publicar un turno</a></div>`).join("");
     },
   },
 };
@@ -353,7 +354,7 @@ function textoDiaSiguiente({ inicio, fin, fecha }) {
 
 function textoCosto({ tarifaHora, inicio, fin, cupo }) {
   const tarifa = Number(tarifaHora), personas = Number(cupo);
-  if (!(tarifa > 0) || !(personas >= 1) || !inicio || !fin)
+  if (!(tarifa > 0) || !(personas >= 1) || !inicio || !fin || inicio === fin)
     return `<span class="costo-rotulo">Total estimado</span><span class="tenue">Completá cupo, horario y tarifa.</span>`;
   const c = L.costoTurno({ tarifaHora: tarifa, inicio, fin, cupo: personas });
   return `<span class="costo-rotulo">Total estimado</span>
@@ -368,8 +369,10 @@ function actualizarFormulario(form, campo) {
   const { aviso } = L.validarTarifa(Number(form.tarifaHora.value), piso);
   form.querySelector("#aviso-tarifa").innerHTML = aviso ? `<div class="aviso amarillo">${esc(aviso)}</div>` : "";
   const datos = Object.fromEntries(new FormData(form));
-  form.querySelector("#f-dia-siguiente").textContent = textoDiaSiguiente(datos);
+  form.querySelector("#f-dia-siguiente").textContent = datos.inicio === datos.fin ? "" : textoDiaSiguiente(datos);
   form.querySelector("#costo").innerHTML = textoCosto(datos);
+  const error = L.errorHorario(datos, AHORA_DEMO);
+  form.querySelector("#error-horario").innerHTML = error ? `<div class="aviso rojo">${error}</div>` : "";
 }
 
 
@@ -405,7 +408,7 @@ const admin = {
         <p class="tenue">${esc(detalle)}</p></div>
         <button class="boton chico" data-accion="aprobar" data-tipo="${tipo}" data-id="${id}">Aprobar</button></div></div>`;
       return `<h1>Verificaciones</h1>
-        <h3>Trabajadores</h3>${ws.length ? ws.map((w) => fila(w.nombre, "DNI y CUIL cargados · revisar fotos", "trabajador", w.id)).join("") : '<p class="tenue">Nada pendiente.</p>'}
+        <h3>Trabajadores</h3>${ws.length ? ws.map((w) => fila(w.nombre, "DNI y CUIL de ejemplo · sin fotos en el prototipo", "trabajador", w.id)).join("") : '<p class="tenue">Nada pendiente.</p>'}
         <h3>Negocios</h3>${ns.length ? ns.map((n) => fila(n.nombre, `CUIT cargado · ${n.direccion}`, "negocio", n.id)).join("") : '<p class="tenue">Nada pendiente.</p>'}
         <h3>Carnets vencidos o por vencer</h3>
         ${carnets.length ? carnets.map((w) => {
@@ -446,6 +449,7 @@ const admin = {
 // ---------- acciones (clicks con data-accion) ----------
 const ACCIONES = {
   reiniciar() {
+    cerrarConfirmacion();
     try { localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento */ }
     estado = semilla();
     valorados.clear();
@@ -467,6 +471,8 @@ const ACCIONES = {
     const datos = { ...d, cupo: Number(d.cupo), tarifaHora: Number(d.tarifaHora) };
     if (!datos.rol || !datos.fecha || !datos.inicio || !datos.fin || !(datos.tarifaHora > 0) || !(datos.cupo >= 1))
       return toast("Completá rol, cupo, fecha, horario y tarifa", true);
+    const error = L.errorHorario(datos, AHORA_DEMO);
+    if (error) return toast(error, true);
     if (aplicar(E.publicarTurno(estado, miNegocio().id, datos), "Turno publicado"))
       location.hash = `#/negocio/turno/${estado.turnos.at(-1).id}`;
   },
@@ -476,7 +482,9 @@ const ACCIONES = {
     confirmando = d.clave;
     confirmTimer = setTimeout(() => { confirmando = null; render(); }, 5000);
     render();
-    document.querySelector('[data-accion="descartar-confirmacion"]')?.focus();
+    const no = document.querySelector('[data-accion="descartar-confirmacion"]');
+    no?.focus({ preventScroll: true });
+    no?.scrollIntoView({ block: "nearest" });
   },
   "descartar-confirmacion"() {
     cerrarConfirmacion();
@@ -513,7 +521,11 @@ export function render() {
   const { vista, pantalla, id } = ruta();
   const def = VISTAS[vista];
   const fn = def.pantallas[pantalla] ?? def.pantallas[def.inicial];
-  document.getElementById("app").innerHTML = fn(id);
+  const reinicio = confirmando !== "reiniciar" ? "" : confirmable({
+    clave: "reiniciar", pregunta: "¿Reiniciar la demo? Se borra todo lo cargado.",
+    si: "Sí, borrar", accion: "reiniciar", datos: "",
+  });
+  document.getElementById("app").innerHTML = reinicio + fn(id);
   document.querySelectorAll("#selector a").forEach((a) => {
     const activo = a.dataset.vista === vista;
     a.classList.toggle("activo", activo);

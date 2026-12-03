@@ -114,3 +114,16 @@ test("costoTurno multiplica tarifa, horas y cupo", () => {
   assert.deepEqual(L.costoTurno({ tarifaHora: 0, inicio: "11:00", fin: "16:00", cupo: 1 }),
     { horas: 5, porPersona: 0, total: 0 });
 });
+test("errorHorario rechaza Desde igual a Hasta", () => {
+  const r = L.errorHorario({ fecha: "2026-12-06", inicio: "20:00", fin: "20:00" }, "2026-12-05T12:00");
+  assert.equal(r, "Desde y Hasta no pueden ser iguales.");
+});
+test("errorHorario rechaza un turno que ya empezó", () => {
+  const r = L.errorHorario({ fecha: "2026-12-05", inicio: "08:00", fin: "10:00" }, "2026-12-05T12:00");
+  assert.equal(r, "Ese horario ya pasó. Elegí uno posterior.");
+});
+test("errorHorario acepta un turno futuro, también si cruza la medianoche o falta un dato", () => {
+  const ahora = "2026-12-05T12:00";
+  assert.equal(L.errorHorario({ fecha: "2026-12-05", inicio: "22:00", fin: "03:00" }, ahora), null);
+  assert.equal(L.errorHorario({ fecha: "", inicio: "", fin: "" }, ahora), null);
+});

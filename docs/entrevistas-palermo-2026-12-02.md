@@ -119,7 +119,7 @@ El entrevistador hace de negocio entre las tareas 2 y 3.
 | 1 | "Buscá un turno para esta noche que te convenga." (pestaña **Turnos**) | Qué mira primero (plata total, horario, lugar, rating del negocio). Si entiende el pago total vs. por hora. Qué dato le falta (propinas, comida, cómo vuelve de madrugada). |
 | 2 | "Postulate a ese turno." (detalle → **Postularme**) | Si sabe qué pasa después. ¿Cuánto esperaría la respuesta del negocio antes de buscar otra cosa? |
 | — | *Entrevistador:* en Admin › «Ver como» cambiar al negocio del turno, en **Negocio › Mis turnos** elegir a Lucía y volver a la vista Trabajador. | — |
-| 3 | "Te eligieron. Llegaste al local: marcá la entrada y después la salida." (**Mis turnos** → **Escanear QR de entrada / salida**) | Si le parece bien fichar así. ¿Le da confianza sobre las horas que le van a pagar? |
+| 3 | "Te eligieron. Llegaste al local: marcá la entrada y después la salida." (**Mis turnos** → **Simular QR de entrada / salida**) | Si le parece bien fichar así. ¿Le da confianza sobre las horas que le van a pagar? |
 | 4 | "Ahora fijate tu perfil." (**Perfil** → interruptor **Disponible hoy**) | ¿Lo activaría? ¿Le gustaría que le avisen por WhatsApp? ¿Cuántos avisos por día tolera? |
 | 5 | *(Si trabaja en cocina o barra)* En Admin › «Ver como» pasar a **Carla** (carnet vencido) o **Martín** (vence en 15 días) y mostrar el aviso. | ¿Se entiende? ¿Le sirve el link al curso gratuito de la AGC? |
 

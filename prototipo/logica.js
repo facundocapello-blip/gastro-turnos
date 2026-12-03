@@ -135,3 +135,10 @@ export function estadoParaTrabajador(turno, trabajadorId) {
   const elegido = turno.asignados.includes(trabajadorId);
   return elegido && ["abierto", "cubierto"].includes(turno.estado) ? "asignado" : turno.estado;
 }
+
+// Motivo por el que no se puede publicar ese horario, o null. `ahora` = "YYYY-MM-DDTHH:MM".
+export function errorHorario({ fecha, inicio, fin }, ahora) {
+  if (inicio && inicio === fin) return "Desde y Hasta no pueden ser iguales.";
+  if (fecha && inicio && `${fecha}T${inicio}` < ahora) return "Ese horario ya pasó. Elegí uno posterior.";
+  return null;
+}

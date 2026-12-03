@@ -166,8 +166,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; 
 .tabs a { flex: 1; min-height: 56px; display: grid; place-items: center; padding: 0 4px; color: #cfc8bb; text-decoration: none; font-family: var(--titulo); font-size: var(--t-14); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; position: relative; transition: color .2s; }
 .tabs a:hover, .tabs a.activo { color: var(--ticket); }
 .tabs a.activo::before { content: ""; position: absolute; top: 0; left: 24%; right: 24%; height: 4px; background: var(--sello); }
-.pie { text-align: center; background: var(--tinta); color: #a8a29e; font-family: var(--dato); font-size: var(--t-12); padding: 4px 6px 8px; }
-.pie .link { color: #e7e5e4; font-size: var(--t-12); min-height: 0; }
+.pie { text-align: center; background: var(--tinta); color: #a8a29e; font-family: var(--dato); font-size: var(--t-12); padding: 0 6px; }
+.pie .link { color: #e7e5e4; font-size: var(--t-12); }
 .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 10; max-width: 340px; padding: 12px 16px; background: var(--tinta); color: var(--ticket); border-radius: var(--radio-ui); font-family: var(--dato); font-size: var(--t-14); }
 .toast.error { background: var(--sello); }
 
@@ -188,6 +188,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; 
 .costo { display: grid; gap: 4px; margin-top: 16px; padding: 12px 14px; border: var(--trazo) dashed var(--tinta); border-radius: var(--radio-ui); background: var(--ticket); }
 .costo-rotulo { font-family: var(--dato); font-size: var(--t-12); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--gris-tinta); }
 .costo .tenue { font-family: var(--dato); font-size: var(--t-12); }
+/* Acción principal siempre a la vista; scroll-padding evita que tape el campo enfocado */
+main:has(.accion-fija) { scroll-padding-bottom: 96px; }
+.accion-fija { position: sticky; bottom: -32px; z-index: 2; margin: 12px -16px -32px; padding: 4px 16px 14px; background: var(--papel); border-top: var(--trazo) dashed var(--tinta); }
+.accion-fija .boton { margin-top: 8px; }
+form.tarjeta { -webkit-mask: none; mask: none; animation: none; }
+form .accion-fija { margin-bottom: -22px; background: var(--ticket); }
+main > form.tarjeta { animation: none; }
 .boton.peligro { background: var(--sello); }
 .boton.peligro:hover { background: #a50d26; }
 .confirmar .dos .boton { margin-top: 8px; }
