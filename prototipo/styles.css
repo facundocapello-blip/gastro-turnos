@@ -1,93 +1,183 @@
+/* Turnos Gastro · dirección visual «Comanda»: el turno como ticket de cocina impreso.
+   Papel térmico, tinta negra, un sello rojo.
+
+   Sistema (no romper):
+   · Tres voces, cada una con un trabajo:
+       Archivo Narrow → títulos y controles (botones, pestañas, sellos)
+       IBM Plex Mono  → datos impresos (fecha, hora, tarifa, conteos)
+       Archivo        → texto para leer (avisos, notas, explicaciones)
+   · Escala: 12 · 14 · 16 · 20 · 24 · 32 px. Nada más chico que 12.
+   · Radio único 4px. Trazos: 1.5px en sellos y notas, 2px en controles.
+   · Color con significado: tinta = neutro y acción; rojo sello = urgente,
+     error o cancelado; verde = confirmado; ámbar = atención.
+   · Todo lo tocable mide 44px o más. */
+@import url("https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@600;700&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+
 :root {
-  --color-primario: #c2410c;
-  --color-primario-suave: #fff1e8;
-  --color-texto: #1c1917;
-  --color-tenue: #78716c;
-  --color-borde: #e7e5e4;
-  --color-fondo: #fafaf9;
-  --color-ok: #15803d;
-  --color-aviso: #a16207;
-  --color-aviso-fondo: #fef9c3;
-  --color-error: #b91c1c;
-  --color-error-fondo: #fee2e2;
-  --radio: 14px;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: var(--color-texto);
+  --tinta: #1a1816;
+  --tinta-suave: #3d3934;
+  --gris-tinta: #5a554e;
+  --papel: #efeae0;
+  --ticket: #fffdf8;
+  --linea: #d3ccbf;
+  --tinta-velo: #ebe5d8;
+  --sello: #c8102e;
+  --verde: #166534;
+  --ambar: #854d0e;
+
+  --titulo: "Archivo Narrow", "Arial Narrow", sans-serif;
+  --dato: "IBM Plex Mono", ui-monospace, monospace;
+  --texto: "Archivo", system-ui, sans-serif;
+
+  --t-12: 12px; --t-14: 14px; --t-16: 16px; --t-20: 20px; --t-24: 24px; --t-32: 32px;
+  --radio-ui: 4px;
+  --trazo: 1.5px;
+  --trazo-control: 2px;
+  --salida: cubic-bezier(.16, 1, .3, 1);
+
+  font-family: var(--texto);
+  font-variant-numeric: tabular-nums;
+  color: var(--tinta);
+  -webkit-font-smoothing: antialiased;
 }
-
 * { box-sizing: border-box; }
-body { margin: 0; background: #e7e5e4; min-height: 100vh; display: grid; place-items: center; }
+::selection { background: var(--tinta); color: var(--ticket); }
+:focus-visible { outline: var(--trazo-control) solid var(--sello); outline-offset: 3px; }
+html { scrollbar-color: var(--linea) transparent; }
 
+/* ---------- marco ---------- */
+body { margin: 0; background: #d9d3c7; min-height: 100vh; display: grid; place-items: center; }
+/* Grano de papel térmico, muy sutil */
 .telefono {
-  width: 390px; height: 844px; background: var(--color-fondo);
-  border-radius: 36px; box-shadow: 0 20px 60px rgb(0 0 0 / .25);
-  display: flex; flex-direction: column; overflow: hidden; border: 10px solid #111;
+  width: 390px; height: min(844px, 100dvh - 32px);
+  border: 10px solid #111; border-radius: 36px; box-shadow: 0 20px 60px rgb(0 0 0 / .25);
+  display: flex; flex-direction: column; overflow: hidden;
+  background-color: var(--papel);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .09 0 0 0 0 .08 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 @media (max-width: 500px) {
-  body { display: block; background: var(--color-fondo); }
+  body { display: block; background: var(--papel); }
   .telefono { width: 100%; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
 }
 
-.barra { padding: 14px 16px 10px; background: #fff; border-bottom: 1px solid var(--color-borde); }
-.marca { font-weight: 800; font-size: 18px; color: var(--color-primario); }
-.tag { font-size: 11px; font-weight: 600; background: var(--color-primario-suave); padding: 2px 8px; border-radius: 99px; vertical-align: middle; }
-.selector { display: flex; gap: 4px; margin-top: 10px; background: #f5f5f4; padding: 4px; border-radius: 10px; }
-.selector a { flex: 1; text-align: center; padding: 6px; border-radius: 8px; text-decoration: none; color: var(--color-tenue); font-size: 13px; font-weight: 600; }
-.selector a.activo { background: #fff; color: var(--color-texto); box-shadow: 0 1px 3px rgb(0 0 0 / .1); }
+/* ---------- barra ---------- */
+.barra { border-bottom: var(--trazo-control) dashed var(--tinta); padding: 16px 16px 14px; }
+.marca { font-family: var(--titulo); font-weight: 700; font-size: var(--t-24); line-height: 1; text-transform: uppercase; letter-spacing: .01em; display: flex; align-items: center; gap: 10px; }
+.tag { display: inline-block; color: var(--sello); border: var(--trazo) solid var(--sello); border-radius: var(--radio-ui); transform: rotate(-4deg); font-family: var(--titulo); font-size: var(--t-12); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; padding: 2px 7px; }
+.selector { display: flex; border: var(--trazo-control) solid var(--tinta); border-radius: var(--radio-ui); margin-top: 14px; overflow: hidden; }
+.selector a { flex: 1; min-height: 44px; display: grid; place-items: center; padding: 0 6px; color: var(--tinta); text-decoration: none; font-family: var(--titulo); font-size: var(--t-14); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; transition: background-color .2s var(--salida), color .2s; }
+.selector a + a { border-left: var(--trazo-control) solid var(--tinta); }
+.selector a:hover { background: var(--tinta-velo); }
+.selector a.activo { background: var(--tinta); color: var(--ticket); }
 
-main { flex: 1; overflow-y: auto; padding: 14px 16px 24px; }
-h1 { font-size: 20px; margin: 4px 0 12px; }
-h2 { font-size: 16px; margin: 0 0 6px; }
-h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--color-tenue); margin: 18px 0 8px; }
-p { margin: 4px 0; }
-.tenue { color: var(--color-tenue); font-size: 13px; }
+/* ---------- tipografía ---------- */
+main { flex: 1; overflow-y: auto; padding: 20px 16px 32px; }
+h1 { font-family: var(--titulo); font-weight: 700; font-size: var(--t-32); line-height: .98; text-transform: uppercase; margin: 8px 0 20px; text-wrap: balance; }
+h2 { font-family: var(--titulo); font-weight: 700; font-size: var(--t-20); line-height: 1.1; text-transform: uppercase; letter-spacing: .02em; margin: 0; }
+h3 { font-family: var(--dato); font-size: var(--t-12); font-weight: 600; text-transform: uppercase; letter-spacing: .1em; display: flex; align-items: center; gap: 10px; margin: 28px 0 12px; }
+h3::after { content: ""; flex: 1; border-top: var(--trazo) dashed var(--tinta); }
+p { margin: 4px 0; line-height: 1.45; }
+strong { font-weight: 600; }
 
-.tarjeta { background: #fff; border: 1px solid var(--color-borde); border-radius: var(--radio); padding: 12px 14px; margin-bottom: 10px; display: block; color: inherit; text-decoration: none; }
-a.tarjeta:active { background: #f5f5f4; }
-.fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.monto { font-weight: 800; font-size: 17px; }
+/* Gris: prosa en Archivo; dentro del ticket, las líneas de datos van impresas en mono */
+.tenue { font-size: var(--t-14); color: var(--gris-tinta); }
+.tarjeta p.tenue { font-family: var(--dato); font-size: var(--t-12); letter-spacing: .01em; }
+p > span.tenue { font: inherit; font-family: var(--texto); color: var(--gris-tinta); }
+.tarjeta p.tenue > span.tenue { font-family: var(--dato); }
 
-.chip { display: inline-block; font-size: 12px; padding: 3px 9px; border-radius: 99px; background: #f5f5f4; margin: 2px 4px 2px 0; }
-.chip.ok { background: #dcfce7; color: var(--color-ok); }
-.chip.aviso { background: var(--color-aviso-fondo); color: var(--color-aviso); }
-.chip.error { background: var(--color-error-fondo); color: var(--color-error); }
-.chip.primario { background: var(--color-primario-suave); color: var(--color-primario); }
-
-.aviso { border-radius: 10px; padding: 10px 12px; font-size: 14px; margin: 8px 0; }
-.aviso.amarillo { background: var(--color-aviso-fondo); color: var(--color-aviso); }
-.aviso.rojo { background: var(--color-error-fondo); color: var(--color-error); }
-.aviso.verde { background: #dcfce7; color: var(--color-ok); }
-
-.boton { display: inline-block; width: 100%; text-align: center; padding: 12px; border-radius: 12px; border: 0; font: inherit; font-weight: 700; background: var(--color-primario); color: #fff; cursor: pointer; text-decoration: none; margin-top: 8px; }
-.boton.secundario { background: #fff; color: var(--color-primario); border: 1.5px solid var(--color-primario); }
-.boton.chico { width: auto; padding: 7px 12px; font-size: 13px; margin-top: 0; }
-.boton:disabled { opacity: .5; cursor: default; }
-.link { background: none; border: 0; color: var(--color-primario); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
-
-.estrellas button { background: none; border: 0; font-size: 26px; cursor: pointer; color: #d6d3d1; padding: 0 2px; }
-.estrellas button:hover, .estrellas button:hover ~ button { color: #d6d3d1; }
-.estrellas button.on { color: #f59e0b; }
-
-form label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
-input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--color-borde); border-radius: 10px; font: inherit; background: #fff; }
-.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.interruptor { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
-.interruptor input { width: auto; transform: scale(1.4); }
-
-.qr { width: 160px; height: 160px; margin: 10px auto; display: grid; place-items: center; border: 8px solid #111; border-radius: 8px;
-  background: repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0 / 20px 20px; }
-.qr span { background: #fff; padding: 4px 8px; font-weight: 800; border-radius: 6px; }
-
-.metricas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.metricas .tarjeta { text-align: center; margin: 0; }
-.metricas strong { display: block; font-size: 22px; }
-
-.tabs { display: flex; border-top: 1px solid var(--color-borde); background: #fff; }
-.tabs a { flex: 1; text-align: center; padding: 12px 4px 16px; font-size: 13px; font-weight: 600; color: var(--color-tenue); text-decoration: none; }
-.tabs a.activo { color: var(--color-primario); }
-
-.pie { text-align: center; font-size: 11px; color: var(--color-tenue); padding: 6px; background: #fff; }
-
-.toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #1c1917; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: 340px; z-index: 10; }
-.toast.error { background: var(--color-error); }
+/* ---------- el ticket ---------- */
+.tarjeta {
+  display: block; position: relative; color: inherit; text-decoration: none;
+  background: var(--ticket); padding: 16px 16px 22px; margin-bottom: 16px;
+  -webkit-mask: radial-gradient(circle 5px at 50% 100%, #0000 98%, #000) 0 0 / 12px 100% repeat-x;
+          mask: radial-gradient(circle 5px at 50% 100%, #0000 98%, #000) 0 0 / 12px 100% repeat-x;
+}
+/* Cabecera del ticket separada por una línea de corte */
+.tarjeta:not(form) > :first-child:not(:last-child) { padding-bottom: 10px; margin-bottom: 10px; border-bottom: var(--trazo) dashed var(--linea); }
+a.tarjeta { transition: transform .18s var(--salida); }
+a.tarjeta:hover { transform: translateY(-2px); }
+a.tarjeta:active { transform: translateY(1px); }
 .link-tarjeta { display: block; color: inherit; text-decoration: none; }
+.fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tarjeta > .fila:first-child { align-items: flex-start; }
+
+/* La plata: el número más grande del ticket */
+.monto { font-family: var(--titulo); font-weight: 700; font-size: var(--t-24); line-height: 1; letter-spacing: .01em; white-space: nowrap; }
+.tarjeta .monto > span.tenue { font-family: var(--dato); font-size: var(--t-12); font-weight: 400; letter-spacing: 0; }
+
+/* ---------- sellos ---------- */
+.chip { display: inline-block; font-family: var(--titulo); font-size: var(--t-12); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; line-height: 1.2; border: var(--trazo) solid currentColor; border-radius: var(--radio-ui); padding: 3px 7px; margin: 2px 6px 2px 0; color: var(--tinta-suave); }
+.chip.ok { color: var(--verde); }
+.chip.aviso { color: var(--ambar); }
+.chip.error { color: var(--sello); }
+.chip.primario { background: var(--tinta); border-color: var(--tinta); color: var(--ticket); }
+/* El estado en la cabecera del ticket se estampa, levemente torcido */
+.fila > .chip { transform: rotate(-3deg); margin: 0; flex-shrink: 0; }
+
+/* ---------- notas ---------- */
+/* div/a: «aviso» también es una variante de .chip, que no debe heredar esto */
+div.aviso, a.aviso { display: block; border: var(--trazo) dashed currentColor; background: var(--ticket); font-size: var(--t-14); line-height: 1.45; padding: 12px 14px; margin: 10px 0; }
+.aviso.amarillo { background: #fdf8ea; color: var(--ambar); }
+.aviso.rojo { background: #fdf3f3; color: #9f1239; }
+.aviso.verde { background: #f3f9f4; color: var(--verde); }
+a.aviso { text-decoration: none; font-weight: 600; }
+a.aviso:hover { text-decoration: underline; text-underline-offset: 3px; }
+.aviso .boton { margin-top: 10px; }
+
+/* ---------- controles ---------- */
+.boton { display: inline-grid; place-items: center; width: 100%; min-height: 52px; margin-top: 12px; padding: 0 16px; border: 0; border-radius: var(--radio-ui); background: var(--tinta); color: var(--ticket); font-family: var(--titulo); font-size: var(--t-16); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; text-decoration: none; cursor: pointer; transition: transform .15s var(--salida), background-color .2s; }
+.boton:hover { background: var(--tinta-suave); }
+.boton:active { transform: translateY(1px); }
+.boton:disabled { opacity: .5; cursor: default; }
+.boton.secundario { background: transparent; color: var(--tinta); border: var(--trazo-control) solid var(--tinta); }
+.boton.secundario:hover { background: var(--tinta-velo); }
+.boton.chico { width: auto; min-height: 44px; margin-top: 0; font-size: var(--t-14); }
+.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: none; border: 0; color: var(--tinta); font-family: var(--dato); font-size: var(--t-14); text-decoration: underline; text-decoration-thickness: var(--trazo); text-underline-offset: 4px; cursor: pointer; }
+
+form label { display: block; font-family: var(--dato); font-size: var(--t-12); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--gris-tinta); margin: 16px 0 2px; }
+input, select, textarea { width: 100%; min-height: 44px; padding: 10px 2px; border: 0; border-bottom: var(--trazo-control) solid var(--tinta); border-radius: 0; background: transparent; font-family: var(--dato); font-size: var(--t-16); color: var(--tinta); }
+input::placeholder, textarea::placeholder { color: #8a8377; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; border-bottom-color: var(--sello); background: var(--tinta-velo); }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.interruptor { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-family: var(--titulo); font-size: var(--t-16); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.interruptor input { width: 22px; height: 22px; min-height: 0; accent-color: var(--tinta); }
+
+.estrellas button { min-width: 44px; min-height: 44px; padding: 0; background: none; border: 0; font-size: 26px; color: #b9b1a3; cursor: pointer; transition: color .15s, transform .15s; }
+.estrellas:hover button { color: var(--tinta); }
+.estrellas button:hover ~ button { color: #b9b1a3; }
+.estrellas button:active { transform: scale(.9); }
+.estrellas button.on { color: var(--sello); }
+
+/* QR: siempre negro sobre blanco para que escanee */
+.qr { width: 160px; height: 160px; margin: 10px auto; display: grid; place-items: center; border: 8px solid var(--tinta);
+  background: #fff repeating-conic-gradient(var(--tinta) 0 25%, #fff 0 50%) 0 0 / 20px 20px; }
+.qr span { background: #fff; padding: 4px 8px; font-family: var(--dato); font-weight: 600; border-radius: var(--radio-ui); }
+
+/* ---------- métricas ---------- */
+.metricas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.metricas .tarjeta { text-align: center; margin: 0; padding: 14px 8px 20px; }
+.metricas .tarjeta > :first-child { border: 0; padding: 0; }
+.metricas strong { display: block; font-family: var(--titulo); font-weight: 700; font-size: var(--t-32); line-height: 1; margin-bottom: 6px; }
+.metricas .tenue { font-family: var(--dato); font-size: var(--t-12); text-transform: uppercase; letter-spacing: .06em; }
+
+/* ---------- pestañas y pie ---------- */
+.tabs { display: flex; background: var(--tinta); }
+.tabs a { flex: 1; min-height: 56px; display: grid; place-items: center; padding: 0 4px; color: #cfc8bb; text-decoration: none; font-family: var(--titulo); font-size: var(--t-14); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; position: relative; transition: color .2s; }
+.tabs a:hover, .tabs a.activo { color: var(--ticket); }
+.tabs a.activo::before { content: ""; position: absolute; top: 0; left: 24%; right: 24%; height: 4px; background: var(--sello); }
+.pie { text-align: center; background: var(--tinta); color: #a8a29e; font-family: var(--dato); font-size: var(--t-12); padding: 4px 6px 8px; }
+.pie .link { color: #e7e5e4; font-size: var(--t-12); min-height: 0; }
+.toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 10; max-width: 340px; padding: 12px 16px; background: var(--tinta); color: var(--ticket); border-radius: var(--radio-ui); font-family: var(--dato); font-size: var(--t-14); }
+.toast.error { background: var(--sello); }
+
+/* ---------- el momento: la comanda sale de la impresora ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  main > .tarjeta { animation: imprimir .5s var(--salida) backwards; }
+  main > .tarjeta:nth-of-type(2) { animation-delay: .06s; }
+  main > .tarjeta:nth-of-type(3) { animation-delay: .12s; }
+  main > .tarjeta:nth-of-type(n+4) { animation-delay: .18s; }
+  @keyframes imprimir {
+    from { clip-path: inset(0 0 100% 0); transform: translateY(-10px); }
+    to { clip-path: inset(0 0 -20px 0); transform: none; }
+  }
+}
