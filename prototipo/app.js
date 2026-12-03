@@ -17,8 +17,10 @@ export function cargar() {
 }
 
 export function guardar(estado) {
-  localStorage.setItem(CLAVE, JSON.stringify(estado));
+  try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch { /* sin almacenamiento: la demo sigue en memoria */ }
 }
+
+let porCancelar = null; // confirmación en dos toques (confirm() no anda dentro de un iframe)
 
 let estado = cargar();
 const valorados = new Set(); // valoraciones hechas en esta sesión de demo
@@ -387,7 +389,7 @@ const admin = {
 // ---------- acciones (clicks con data-accion) ----------
 const ACCIONES = {
   reiniciar() {
-    localStorage.removeItem(CLAVE);
+    try { localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento */ }
     estado = semilla();
     valorados.clear();
     toast("Demo reiniciada");
@@ -413,7 +415,12 @@ const ACCIONES = {
   },
   elegir: (d) => aplicar(E.asignar(estado, d.turno, d.trabajador), "Asignado. Le avisamos por WhatsApp."),
   cancelar(d) {
-    if (confirm("¿Cancelar este turno? Se avisa a los postulantes.")) aplicar(E.cancelarTurno(estado, d.turno), "Turno cancelado");
+    if (porCancelar !== d.turno) {
+      porCancelar = d.turno;
+      return toast("Tocá «Cancelar turno» otra vez para confirmar. Se avisa a los postulantes.");
+    }
+    porCancelar = null;
+    aplicar(E.cancelarTurno(estado, d.turno), "Turno cancelado");
   },
   "valorar-trabajador": (d) => {
     const r = E.valorar(estado, { de: "negocio", turnoId: d.turno, aId: d.trabajador, puntaje: Number(d.puntaje) });
