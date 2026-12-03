@@ -4,6 +4,7 @@ App móvil para cubrir turnos de gastronomía a demanda (mozos, cocineros, ayuda
 
 - Investigación inicial (competidores, viabilidad legal, MVP, modelo de negocio): `docs/investigacion-2026-12-02.md`
 - Ajustes para CABA (carnet AGC, IIBB, paritaria, mercado, plan de validación): `docs/caba-2026-12-02.md`
+- Guion de entrevistas del piloto Palermo (10 negocios + 10 trabajadores, con el prototipo): `docs/entrevistas-palermo-2026-12-02.md`
 - Estado: `ESTADO.md`
 
 ## Prototipo navegable
