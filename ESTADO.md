@@ -3,8 +3,8 @@
 ## Continuidad (bloque de traspaso — se reescribe en cada sesión, ver `docs/PROTOCOLO-IA.md`)
 - Actualizado: 2026-12-02 · por: Claude Code
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\gastro-turnos`
-- Rama de trabajo: `main` · Commit base: commit inicial · Sin commitear: nada
-- Publicado: nada · Repo GitHub: todavía no creado (falta OK de Facundo)
+- Rama de trabajo: `main` · Commit base: `f125d2f` (= `origin/main`) · Sin commitear: nada
+- Publicado: nada · Repo GitHub: https://github.com/facundocapello-blip/gastro-turnos (privado, creado 2026-12-02)
 - Estable / rollback: no aplica
 - En curso: nadie
 - Qué se hizo: investigación de competidores, marco legal argentino (Ley 27.802, LCT, Dec. 1694/2006, carnet manipulador), propuesta de MVP y modelo de negocio → `docs/investigacion-2026-12-02.md`.
