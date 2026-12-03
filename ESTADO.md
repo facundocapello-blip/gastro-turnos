@@ -4,7 +4,7 @@
 - Actualizado: 2026-12-02 · por: Claude Code
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\gastro-turnos`
 - Rama de trabajo: `main` · Commit base: `9e757f0` (pusheado a `origin/main`) · Sin commitear: nada
-- Publicado: nada · Repo GitHub: https://github.com/facundocapello-blip/gastro-turnos (privado, creado 2026-12-02)
+- Publicado: guion de entrevistas como doc privado de Claude (editable): https://claude.ai/artifact/7sgY6yc5Xeb7GSF84zs8fL — la fuente sigue siendo `docs/entrevistas-palermo-2026-12-02.md` · Repo GitHub: https://github.com/facundocapello-blip/gastro-turnos (privado, creado 2026-12-02)
 - Estable / rollback: no aplica
 - En curso: nadie
 - Qué se hizo: guion de entrevistas Palermo (`docs/entrevistas-palermo-2026-12-02.md`: hipótesis H1–H6, reglas, reclutamiento, guiones de negocio y trabajador con tareas sobre el prototipo, hoja de notas y síntesis). Antes: investigación (`docs/investigacion-2026-12-02.md`, `docs/caba-2026-12-02.md`) y prototipo navegable del MVP en `prototipo/` (plan `docs/superpowers/plans/2026-12-02-prototipo-navegable.md`).
