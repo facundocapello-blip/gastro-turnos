@@ -51,7 +51,6 @@ const fechaCorta = (f) => {
   return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
 };
 const fechaLarga = (f) => f.split("-").reverse().join("/");
-const horaActual = () => new Date().toTimeString().slice(0, 5);
 const estrellasTexto = (vals) => {
   const p = L.promedio(vals);
   return p === null ? "Sin valoraciones" : `★ ${p} (${vals.length})`;
@@ -82,6 +81,7 @@ function toast(texto, esError = false) {
 const yo = () => trabajadorPorId(estado.sesion.trabajadorId);
 
 function avisoCarnet(w) {
+  if (!L.necesitaCarnet(w)) return "";
   const dias = L.diasParaVencer(w.carnet, HOY_DEMO);
   if (!L.carnetVigente(w.carnet, HOY_DEMO)) {
     return `<div class="aviso rojo">Sin carnet de manipulador vigente: no vas a ver turnos de cocina ni de barra.
@@ -125,11 +125,14 @@ const trabajador = {
       if (!t) return `<p>Turno no encontrado.</p>`;
       const w = yo();
       const neg = negocioDe(t);
-      let accion;
-      if (t.asignados.includes(w.id)) accion = `<div class="aviso verde">¡Estás asignado! Revisalo en «Mis turnos».</div>`;
-      else if (t.postulantes.includes(w.id)) accion = `<div class="aviso amarillo">Postulado · esperando que el negocio elija.</div>`;
-      else if (t.estado === "abierto") accion = `<button class="boton" data-accion="postular" data-turno="${t.id}">Postularme</button>`;
-      else accion = `<div class="aviso rojo">Este turno ya no acepta postulaciones.</div>`;
+      const accion = {
+        asignado: `<div class="aviso verde">¡Estás asignado! Revisalo en «Mis turnos».</div>`,
+        esperando: `<div class="aviso amarillo">Postulado · esperando que el negocio elija.</div>`,
+        disponible: `<button class="boton" data-accion="postular" data-turno="${t.id}">Postularme</button>`,
+        cancelado: `<div class="aviso rojo">El negocio canceló este turno.</div>`,
+        no_elegido: `<div class="aviso rojo">El negocio eligió a otra persona. ¡Seguí postulándote!</div>`,
+        cerrado: `<div class="aviso rojo">Este turno ya no acepta postulaciones.</div>`,
+      }[L.estadoPostulacion(t, w.id)];
       return `<a class="link" href="#/trabajador/turnos">← Volver</a>
         <h1>${esc(rolEtiqueta(t.rol))} · ${esc(neg.nombre)}</h1>
         <div class="tarjeta">
@@ -153,10 +156,13 @@ const trabajador = {
       const item = (t) => {
         const asignado = t.asignados.includes(w.id);
         const f = t.fichadas[w.id] ?? {};
-        let extra = asignado ? chipEstado(t) : `<span class="chip primario">Postulado</span>`;
-        if (asignado && t.estado === "cubierto")
+        const situacion = L.estadoPostulacion(t, w.id);
+        let extra = situacion === "esperando" ? `<span class="chip primario">Postulado</span>`
+          : situacion === "no_elegido" ? `<span class="chip error">No elegido</span>` : chipEstado(t);
+        const fichada = L.accionFichada(t, w.id);
+        if (fichada === "entrada")
           extra += `<button class="boton" data-accion="entrada" data-turno="${t.id}">Escanear QR de entrada</button>`;
-        if (asignado && t.estado === "en_curso" && f.entrada && !f.salida)
+        if (fichada === "salida")
           extra += `<p class="tenue">Entrada ${f.entrada}</p><button class="boton" data-accion="salida" data-turno="${t.id}">Escanear QR de salida</button>`;
         if (asignado && t.estado === "finalizado") {
           extra += f.entrada ? `<p class="tenue">Trabajaste ${f.entrada}–${f.salida ?? "?"}</p>` : "";
@@ -389,8 +395,10 @@ const ACCIONES = {
   },
   postular: (d) => aplicar(E.postular(estado, d.turno, yo().id), "¡Listo! Te postulaste."),
   disponible: () => aplicar(E.alternarDisponible(estado, yo().id)),
-  entrada: (d) => aplicar(E.ficharEntrada(estado, d.turno, yo().id, horaActual()), "Entrada registrada"),
-  salida: (d) => aplicar(E.ficharSalida(estado, d.turno, yo().id, horaActual()), "Salida registrada"),
+  entrada: (d) => aplicar(E.ficharEntrada(estado, d.turno, yo().id,
+    L.horaDeFichada(turnoPorId(d.turno), "entrada")), "Entrada registrada"),
+  salida: (d) => aplicar(E.ficharSalida(estado, d.turno, yo().id,
+    L.horaDeFichada(turnoPorId(d.turno), "salida")), "Salida registrada"),
   "valorar-negocio": (d) => {
     const r = E.valorar(estado, { de: "trabajador", turnoId: d.turno, aId: d.negocio, puntaje: Number(d.puntaje) });
     if (!r.error) valorados.add(`w:${d.turno}`);

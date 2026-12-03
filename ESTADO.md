@@ -8,7 +8,7 @@
 - Estable / rollback: no aplica
 - En curso: nadie
 - Qué se hizo: investigación (`docs/investigacion-2026-12-02.md`, `docs/caba-2026-12-02.md`) y prototipo navegable del MVP en `prototipo/` (plan `docs/superpowers/plans/2026-12-02-prototipo-navegable.md`).
-- Pruebas reales: `npm test` → 19/19 PASS (2026-12-02). Recorrido manual en navegador (localhost:8080): publicar con tarifa bajo piso → postularse → elegir → fichar entrada/salida → valorar → favorito; admin aprobar, métricas, «ver como» trabajador con carnet vencido; vista 375×812; consola sin errores.
+- Pruebas reales: `npm test` → 24/24 PASS (2026-12-02), incluye arreglos de la revisión final. Recorrido manual en navegador (localhost:8080): publicar con tarifa bajo piso → postularse → elegir → fichar entrada/salida → valorar → favorito; admin aprobar, métricas, «ver como» trabajador con carnet vencido; vista 375×812; consola sin errores.
 - Pendiente / errores: datos 🟡/🔴 sin verificar (alícuota IIBB, escala homologada, cantidad de locales); habilitación AGC para plataforma sin local es inferencia.
 - Próxima tarea recomendada: usar el prototipo en las entrevistas de Palermo (armar guion de 10 negocios + 10 trabajadores); consulta abogado laboralista y contador.
 - Ramas remotas abiertas: ninguna

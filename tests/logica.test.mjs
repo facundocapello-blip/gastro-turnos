@@ -53,3 +53,43 @@ test("empiezaEnMenosDe cuenta solo turnos futuros dentro de la ventana", () => {
   assert.equal(L.empiezaEnMenosDe(t("2026-12-06", "19:00"), desde, 24), false);
   assert.equal(L.empiezaEnMenosDe(t("2026-12-04", "20:00"), desde, 24), false);
 });
+
+// ---- correcciones de la revisión final ----
+const turnoBase = (extra) => ({ id: "t", rol: "mozo", fecha: "2026-12-05", inicio: "20:00", fin: "00:30",
+  cupo: 2, estado: "abierto", postulantes: [], asignados: [], fichadas: {}, ...extra });
+
+test("accionFichada permite entrar en turno con cupo parcial o ya en curso", () => {
+  assert.equal(L.accionFichada(turnoBase({ asignados: ["w1"], postulantes: ["w1"] }), "w1"), "entrada");
+  const enCurso = turnoBase({ estado: "en_curso", asignados: ["w1", "w2"], fichadas: { w1: { entrada: "20:00" } } });
+  assert.equal(L.accionFichada(enCurso, "w2"), "entrada");
+  assert.equal(L.accionFichada(enCurso, "w1"), "salida");
+  assert.equal(L.accionFichada(turnoBase({ postulantes: ["w3"] }), "w3"), null);
+  assert.equal(L.accionFichada(turnoBase({ estado: "cancelado", asignados: ["w1"] }), "w1"), null);
+});
+
+test("estadoPostulacion distingue cancelado y no elegido", () => {
+  assert.equal(L.estadoPostulacion(turnoBase({ postulantes: ["w1"] }), "w1"), "esperando");
+  assert.equal(L.estadoPostulacion(turnoBase({ postulantes: ["w1"], estado: "cancelado" }), "w1"), "cancelado");
+  assert.equal(L.estadoPostulacion(turnoBase({ postulantes: ["w1", "w2"], asignados: ["w2"], estado: "cubierto" }), "w1"), "no_elegido");
+  assert.equal(L.estadoPostulacion(turnoBase({ asignados: ["w1"] }), "w1"), "asignado");
+  assert.equal(L.estadoPostulacion(turnoBase(), "w1"), "disponible");
+  assert.equal(L.estadoPostulacion(turnoBase({ estado: "cubierto" }), "w1"), "cerrado");
+});
+
+test("turnosParaTrabajador evalúa el carnet en la fecha del turno", () => {
+  const w = { id: "w2", roles: ["cocinero"], carnet: { vencimiento: "2026-12-20" } };
+  const ts = [turnoBase({ id: "antes", rol: "cocinero", fecha: "2026-12-06" }),
+              turnoBase({ id: "despues", rol: "cocinero", fecha: "2026-12-22" })];
+  assert.deepEqual(L.turnosParaTrabajador(ts, w, "2026-12-05").map((t) => t.id), ["antes"]);
+});
+
+test("horaDeFichada usa el horario del turno, no el reloj real", () => {
+  const t = turnoBase();
+  assert.equal(L.horaDeFichada(t, "entrada"), "20:00");
+  assert.equal(L.horaDeFichada(t, "salida"), "00:30");
+});
+
+test("necesitaCarnet solo para roles de cocina o barra", () => {
+  assert.equal(L.necesitaCarnet({ roles: ["mozo", "eventos"] }), false);
+  assert.equal(L.necesitaCarnet({ roles: ["mozo", "barman"] }), true);
+});

@@ -56,12 +56,12 @@ export function seSuperponen(a, b) {
 }
 
 export function turnosParaTrabajador(turnos, trabajador, hoy) {
-  const vigente = carnetVigente(trabajador.carnet, hoy);
   return turnos
     .filter((t) => t.estado === "abierto")
     .filter((t) => t.fecha >= hoy)
     .filter((t) => trabajador.roles.includes(t.rol))
-    .filter((t) => vigente || !ROLES_CON_CARNET.includes(t.rol))
+    // el carnet tiene que estar vigente el día del turno (igual que en `asignar`)
+    .filter((t) => !ROLES_CON_CARNET.includes(t.rol) || carnetVigente(trabajador.carnet, t.fecha))
     .sort((x, y) => x.fecha.localeCompare(y.fecha) || x.inicio.localeCompare(y.inicio));
 }
 
@@ -88,4 +88,32 @@ export function empiezaEnMenosDe(turno, desde, horas) {
   const ref = diaUTC(fecha) + aMinutos(hora) * 60000;
   const [inicio] = intervalo(turno);
   return inicio >= ref && inicio - ref < horas * 3600000;
+}
+
+// Qué fichada le toca al trabajador: "entrada", "salida" o null.
+export function accionFichada(turno, trabajadorId) {
+  if (!turno.asignados.includes(trabajadorId)) return null;
+  if (!["abierto", "cubierto", "en_curso"].includes(turno.estado)) return null;
+  const f = turno.fichadas?.[trabajadorId] ?? {};
+  if (!f.entrada) return "entrada";
+  if (!f.salida) return "salida";
+  return null;
+}
+
+// Situación del trabajador frente a un turno, para mostrarle el mensaje correcto.
+export function estadoPostulacion(turno, trabajadorId) {
+  if (turno.asignados.includes(trabajadorId)) return "asignado";
+  const postulado = turno.postulantes.includes(trabajadorId);
+  if (turno.estado === "cancelado") return postulado ? "cancelado" : "cerrado";
+  if (turno.estado === "abierto") return postulado ? "esperando" : "disponible";
+  return postulado ? "no_elegido" : "cerrado";
+}
+
+// En la demo la fichada usa el horario del turno (la fecha de la demo es fija).
+export function horaDeFichada(turno, tipo) {
+  return tipo === "entrada" ? turno.inicio : turno.fin;
+}
+
+export function necesitaCarnet(trabajador) {
+  return trabajador.roles.some((r) => ROLES_CON_CARNET.includes(r));
 }
