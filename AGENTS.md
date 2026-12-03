@@ -6,6 +6,7 @@ Leer `README.md`, `docs/investigacion-2026-12-02.md` y `docs/caba-2026-12-02.md`
 
 ## Decisiones cerradas
 - Lanzamiento: **Argentina, CABA** (decidido 2026-12-02). Ajustes locales en `docs/caba-2026-12-02.md`.
+- Polo piloto: **Palermo** (decidido 2026-12-02).
 - Etapa actual: investigación y validación; todavía no hay código.
 
 ## Reglas del proyecto
