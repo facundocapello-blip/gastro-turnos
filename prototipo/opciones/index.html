@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turnos Gastro · 3 opciones de diseño</title>
+  <style>
+    :root { font-family: system-ui, "Segoe UI", sans-serif; color: #1c1917; font-variant-numeric: tabular-nums; }
+    body { margin: 0; background: #e7e5e4; }
+    header { position: sticky; top: 0; z-index: 2; background: #fafaf9; border-bottom: 1px solid #d6d3d1; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+    header h1 { font-size: 16px; margin: 0 12px 0 0; }
+    .rutas { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rutas button { font: inherit; font-size: 13px; padding: 8px 12px; min-height: 36px; border-radius: 8px; border: 1px solid #d6d3d1; background: #fff; cursor: pointer; }
+    .rutas button[aria-pressed="true"] { background: #1c1917; color: #fff; border-color: #1c1917; }
+    .rutas button:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
+    .grilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 28px 20px; padding: 24px 20px 40px; }
+    figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
+    .marco { width: 351px; height: 760px; overflow: hidden; border-radius: 28px; border: 8px solid #111; background: #111; box-shadow: 0 12px 36px rgb(0 0 0 / .22); }
+    iframe { width: 390px; height: 844px; border: 0; transform: scale(.9); transform-origin: 0 0; display: block; }
+    figcaption { max-width: 350px; margin-top: 14px; font-size: 14px; line-height: 1.45; }
+    figcaption strong { display: block; font-size: 16px; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>3 opciones de diseño · misma app, mismos datos</h1>
+    <div class="rutas" role="group" aria-label="Pantalla a comparar">
+      <button data-ruta="#/trabajador/turnos" aria-pressed="true">Trabajador · Turnos</button>
+      <button data-ruta="#/trabajador/turno/t2">Detalle de turno</button>
+      <button data-ruta="#/trabajador/mis-turnos">Mis turnos</button>
+      <button data-ruta="#/trabajador/perfil">Perfil</button>
+      <button data-ruta="#/negocio/publicar">Negocio · Publicar</button>
+      <button data-ruta="#/negocio/turno/t1">Negocio · Turno</button>
+      <button data-ruta="#/admin/inicio">Admin</button>
+    </div>
+  </header>
+  <main class="grilla">
+    <figure>
+      <div class="marco"><iframe title="Actual" data-css=""></iframe></div>
+      <figcaption><strong>Actual</strong>Base de comparación: gris piedra y naranja, letra del sistema.</figcaption>
+    </figure>
+    <figure>
+      <div class="marco"><iframe title="Opción 1 · Comanda" data-css="opcion-1-comanda.css"></iframe></div>
+      <figcaption><strong>1 · Comanda</strong>El turno como ticket de cocina: papel, tinta, sello rojo. Horas y plata en letra de datos. Habla el idioma del local.</figcaption>
+    </figure>
+    <figure>
+      <div class="marco"><iframe title="Opción 2 · Pizarrón" data-css="opcion-2-pizarron.css"></iframe></div>
+      <figcaption><strong>2 · Pizarrón</strong>Modo noche para quien mira el celular a la 1 en una barra oscura: tiza y ámbar, plata enorme, botones altos para el pulgar.</figcaption>
+    </figure>
+    <figure>
+      <div class="marco"><iframe title="Opción 3 · Toldo" data-css="opcion-3-toldo.css"></iframe></div>
+      <figcaption><strong>3 · Toldo</strong>El café de esquina de Palermo: toldo verde a rayas, crema y ladrillo, serif con carácter. Le habla al dueño de bodegón con calma y confianza.</figcaption>
+    </figure>
+  </main>
+  <script>
+    const marcos = [...document.querySelectorAll("iframe")];
+    const base = new URL("../index.html", location.href).href;
+    marcos.forEach((f) => {
+      f.addEventListener("load", () => {
+        const css = f.dataset.css;
+        const doc = f.contentDocument;
+        if (!css || !doc || doc.querySelector("link[data-opcion]")) return;
+        const link = doc.createElement("link");
+        link.rel = "stylesheet";
+        link.href = new URL(css, location.href).href;
+        link.dataset.opcion = "";
+        doc.head.append(link);
+      });
+      f.src = base + "#/trabajador/turnos";
+    });
+    document.querySelector(".rutas").addEventListener("click", (ev) => {
+      const b = ev.target.closest("button[data-ruta]");
+      if (!b) return;
+      document.querySelectorAll(".rutas button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      marcos.forEach((f) => { f.contentWindow.location.hash = b.dataset.ruta; });
+    });
+  </script>
+</body>
+</html>
