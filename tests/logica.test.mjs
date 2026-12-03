@@ -127,3 +127,11 @@ test("errorHorario acepta un turno futuro, también si cruza la medianoche o fal
   assert.equal(L.errorHorario({ fecha: "2026-12-05", inicio: "22:00", fin: "03:00" }, ahora), null);
   assert.equal(L.errorHorario({ fecha: "", inicio: "", fin: "" }, ahora), null);
 });
+test("fechaLimitePago: 72 h después de la salida, contando el cruce de medianoche", () => {
+  assert.equal(L.fechaLimitePago({ fecha: "2026-12-05", inicio: "20:00", fin: "00:30" }), "2026-12-09");
+  assert.equal(L.fechaLimitePago({ fecha: "2026-12-06", inicio: "11:00", fin: "16:00" }), "2026-12-09");
+});
+test("turnosConNovedad devuelve los turnos donde eligieron al trabajador y no lo vio", () => {
+  const ts = [{ id: "a", novedad: ["w1"] }, { id: "b", novedad: [] }, { id: "c" }, { id: "d", novedad: ["w2"] }];
+  assert.deepEqual(L.turnosConNovedad(ts, "w1").map((t) => t.id), ["a"]);
+});

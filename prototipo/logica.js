@@ -142,3 +142,13 @@ export function errorHorario({ fecha, inicio, fin }, ahora) {
   if (fecha && inicio && `${fecha}T${inicio}` < ahora) return "Ese horario ya pasó. Elegí uno posterior.";
   return null;
 }
+
+// Día límite del pago de ejemplo: 72 h después de la salida (que puede caer al día siguiente).
+export function fechaLimitePago(turno) {
+  const dias = (terminaAlDiaSiguiente(turno.inicio, turno.fin) ? 1 : 0) + 3;
+  return new Date(diaUTC(turno.fecha) + dias * DIA_MS).toISOString().slice(0, 10);
+}
+
+export function turnosConNovedad(turnos, trabajadorId) {
+  return turnos.filter((t) => t.novedad?.includes(trabajadorId));
+}

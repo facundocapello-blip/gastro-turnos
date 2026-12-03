@@ -130,3 +130,17 @@ test("liberarTurno: el asignado avisa que no va y el turno vuelve a abrirse", ()
   let { estado } = E.ficharEntrada(semilla(), "t6", "w8", "08:00");
   assert.equal(E.liberarTurno(estado, "t6", "w8").error, "Ya no podés liberar este turno");
 });
+test("asignar deja una novedad para el trabajador elegido y marcarVisto la apaga", () => {
+  const r = E.asignar(semilla(), "t1", "w1");
+  assert.deepEqual(turno(r.estado, "t1").novedad, ["w1"]);
+  const v = E.marcarVisto(r.estado, "t1", "w1");
+  assert.equal(v.error, null);
+  assert.deepEqual(turno(v.estado, "t1").novedad, []);
+  const otra = E.marcarVisto(v.estado, "t1", "w1");
+  assert.equal(otra.estado, v.estado, "sin novedad no cambia nada");
+});
+test("liberarTurno apaga la novedad de quien libera", () => {
+  const r = E.asignar(semilla(), "t1", "w1");
+  const l = E.liberarTurno(r.estado, "t1", "w1");
+  assert.deepEqual(turno(l.estado, "t1").novedad, []);
+});

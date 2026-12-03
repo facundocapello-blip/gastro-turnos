@@ -51,6 +51,7 @@ export function asignar(estado, turnoId, trabajadorId) {
       && o.asignados.includes(trabajadorId) && seSuperponen(o, t));
     if (choca) return "Ya tiene un turno en ese horario";
     t.asignados.push(trabajadorId);
+    t.novedad = [...(t.novedad ?? []).filter((id) => id !== trabajadorId), trabajadorId];
     if (!t.postulantes.includes(trabajadorId)) t.postulantes.push(trabajadorId);
     if (t.asignados.length >= t.cupo) t.estado = "cubierto";
   });
@@ -146,7 +147,18 @@ export function liberarTurno(estado, turnoId, trabajadorId) {
     if (!["abierto", "cubierto"].includes(t.estado) || t.fichadas[trabajadorId]?.entrada)
       return "Ya no podés liberar este turno";
     t.asignados = t.asignados.filter((id) => id !== trabajadorId);
+    t.novedad = (t.novedad ?? []).filter((id) => id !== trabajadorId);
     t.postulantes = t.postulantes.filter((id) => id !== trabajadorId);
     t.estado = "abierto";
+  });
+}
+
+// El trabajador abrió el turno donde lo eligieron: la novedad deja de estar encendida.
+export function marcarVisto(estado, turnoId, trabajadorId) {
+  const t = buscarTurno(estado, turnoId);
+  if (!t?.novedad?.includes(trabajadorId)) return ok(estado);
+  return conCopia(estado, (s) => {
+    const u = buscarTurno(s, turnoId);
+    u.novedad = u.novedad.filter((id) => id !== trabajadorId);
   });
 }
