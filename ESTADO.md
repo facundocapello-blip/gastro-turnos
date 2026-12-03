@@ -3,7 +3,7 @@
 ## Continuidad (bloque de traspaso — se reescribe en cada sesión, ver `docs/PROTOCOLO-IA.md`)
 - Actualizado: 2026-12-02 · por: Claude Code
 - Carpeta oficial: `C:\Users\fcapello\work\proyectos\gastro-turnos`
-- Rama de trabajo: `main` · Commit base: `4b5139f` (local, sin pushear) · Sin commitear: nada
+- Rama de trabajo: `main` · Commit base: `4b5139f` (= `origin/main`) · Sin commitear: nada
 - Publicado: nada · Repo GitHub: https://github.com/facundocapello-blip/gastro-turnos (privado, creado 2026-12-02)
 - Estable / rollback: no aplica
 - En curso: nadie
