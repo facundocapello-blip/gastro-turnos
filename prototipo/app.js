@@ -1,5 +1,5 @@
 // Interfaz del prototipo: router por hash, render de pantallas y persistencia local.
-import { semilla, HOY_DEMO, ROLES } from "./datos.js";
+import { semilla, HOY_DEMO, ROLES, BASICOS_EJEMPLO } from "./datos.js";
 import * as L from "./logica.js";
 import * as E from "./estado.js";
 
@@ -186,6 +186,127 @@ const trabajador = {
   },
 };
 
+
+// ---------- pantallas: negocio ----------
+const miNegocio = () => estado.negocios.find((n) => n.id === estado.sesion.negocioId);
+const ORDEN_ESTADOS = ["abierto", "cubierto", "en_curso", "finalizado", "cancelado"];
+const FECHA_DEFECTO = "2026-12-06";
+
+function pisoDe(rol) {
+  return L.pisoPorHora(BASICOS_EJEMPLO[rol]);
+}
+
+function badgesTrabajador(w, t) {
+  const turnosHechos = estado.turnos.filter((x) => x.estado === "finalizado" && x.asignados.includes(w.id)).length;
+  const fechaRef = t?.fecha ?? HOY_DEMO;
+  const carnet = L.carnetVigente(w.carnet, fechaRef)
+    ? '<span class="chip ok">Carnet al día</span>'
+    : (L.ROLES_CON_CARNET.includes(t?.rol) ? '<span class="chip error">Sin carnet vigente</span>' : "");
+  const fav = miNegocio().favoritos.includes(w.id) ? '<span class="chip primario">★ Favorito</span>' : "";
+  return `<p class="tenue">${estrellasTexto(w.valoraciones)} · ${turnosHechos} turnos hechos</p>
+    <p>${w.verificado ? '<span class="chip ok">Verificado</span>' : '<span class="chip aviso">Sin verificar</span>'} ${carnet} ${fav}</p>`;
+}
+
+const negocio = {
+  tabs: [["publicar", "Publicar"], ["turnos", "Mis turnos"], ["favoritos", "Favoritos"]],
+  inicial: "publicar",
+  pantallas: {
+    publicar(invitadoId) {
+      const invitado = invitadoId ? trabajadorPorId(invitadoId) : null;
+      const rol = invitado?.roles[0] ?? "mozo";
+      const piso = pisoDe(rol);
+      return `<h1>Publicá un turno</h1>
+        <form data-form="publicar" class="tarjeta">
+          <label>Rol</label>
+          <select name="rol">${ROLES.map((r) => `<option value="${r.id}" ${r.id === rol ? "selected" : ""}>${r.etiqueta}</option>`).join("")}</select>
+          <div class="dos"><div><label>Cupo</label><input name="cupo" type="number" min="1" max="10" value="1" required></div>
+            <div><label>Fecha</label><input name="fecha" type="date" value="${FECHA_DEFECTO}" min="${HOY_DEMO}" required></div></div>
+          <div class="dos"><div><label>Desde</label><input name="inicio" type="time" value="20:00" required></div>
+            <div><label>Hasta</label><input name="fin" type="time" value="00:00" required></div></div>
+          <label>Tarifa por hora ($)</label>
+          <input name="tarifaHora" type="number" min="1" step="1" value="${piso}" required>
+          <p class="tenue" id="piso-texto">Piso sugerido: ${pesos(piso)}/h (valores de ejemplo, no oficiales)</p>
+          <div id="aviso-tarifa"></div>
+          <label>Dress code</label><input name="dressCode" placeholder="Ej.: remera negra y jean">
+          <label>Notas</label><textarea name="notas" rows="2" placeholder="Ej.: salón de 40 cubiertos">${invitado ? esc("Invitación a " + invitado.nombre) : ""}</textarea>
+          <button class="boton" type="submit">Publicar turno</button>
+        </form>`;
+    },
+
+    turnos() {
+      const mios = estado.turnos.filter((t) => t.negocioId === miNegocio().id);
+      if (!mios.length) return `<h1>Mis turnos</h1><p class="tenue">Todavía no publicaste turnos.</p>`;
+      return `<h1>Mis turnos</h1>` + ORDEN_ESTADOS.map((e) => {
+        const grupo = mios.filter((t) => t.estado === e)
+          .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.inicio.localeCompare(b.inicio));
+        if (!grupo.length) return "";
+        return `<h3>${ESTADO_TURNO[e][0]}</h3>` + grupo.map((t) => `<a class="tarjeta" href="#/negocio/turno/${t.id}">
+          <div class="fila"><h2>${esc(rolEtiqueta(t.rol))}</h2>${chipEstado(t)}</div>
+          <p class="tenue">${fechaCorta(t.fecha)} · ${t.inicio}–${t.fin} · ${pesos(t.tarifaHora)}/h</p>
+          <p>${t.asignados.length}/${t.cupo} cubiertos · ${t.postulantes.length} postulantes</p></a>`).join("");
+      }).join("");
+    },
+
+    turno(id) {
+      const t = turnoPorId(id);
+      if (!t || t.negocioId !== miNegocio().id) return `<p>Turno no encontrado.</p>`;
+      const postulantes = t.postulantes.map(trabajadorPorId).filter(Boolean);
+      const lista = postulantes.length ? postulantes.map((w) => {
+        const asignado = t.asignados.includes(w.id);
+        const f = t.fichadas[w.id];
+        const fichada = f?.entrada ? `<p class="tenue">Entrada ${f.entrada}${f.salida ? ` · salida ${f.salida}` : ""}</p>` : "";
+        const boton = asignado ? '<span class="chip ok">Asignado</span>'
+          : t.estado === "abierto" ? `<button class="boton chico" data-accion="elegir" data-turno="${t.id}" data-trabajador="${w.id}">Elegir</button>` : "";
+        return `<div class="tarjeta"><div class="fila"><h2>${esc(w.nombre)}</h2>${boton}</div>${badgesTrabajador(w, t)}${fichada}</div>`;
+      }).join("") : `<p class="tenue">Todavía no hay postulantes. Te avisamos apenas alguien se postule.</p>`;
+      const qr = ["cubierto", "en_curso"].includes(t.estado)
+        ? `<h3>QR del local</h3><p class="tenue">El equipo lo escanea al entrar y al salir.</p><div class="qr"><span>${t.id}</span></div>` : "";
+      const valorar = t.estado === "finalizado" ? `<a class="boton" href="#/negocio/valorar/${t.id}">Valorar al equipo</a>` : "";
+      const cancelar = ["abierto", "cubierto"].includes(t.estado)
+        ? `<button class="boton secundario" data-accion="cancelar" data-turno="${t.id}">Cancelar turno</button>` : "";
+      return `<a class="link" href="#/negocio/turnos">← Volver</a>
+        <h1>${esc(rolEtiqueta(t.rol))} · ${fechaCorta(t.fecha)}</h1>
+        <div class="tarjeta"><div class="fila"><span>${t.inicio}–${t.fin} · ${pesos(t.tarifaHora)}/h</span>${chipEstado(t)}</div>
+          <p>${t.asignados.length}/${t.cupo} cubiertos</p>
+          <p class="tenue">${esc(t.notas || "")}</p></div>
+        <h3>Postulantes</h3>${lista}${qr}${valorar}${cancelar}`;
+    },
+
+    valorar(id) {
+      const t = turnoPorId(id);
+      if (!t) return `<p>Turno no encontrado.</p>`;
+      const neg = miNegocio();
+      return `<a class="link" href="#/negocio/turno/${t.id}">← Volver</a><h1>¿Cómo trabajó el equipo?</h1>` +
+        t.asignados.map(trabajadorPorId).map((w) => {
+          const yaValorado = valorados.has(`n:${t.id}:${w.id}`);
+          const esFav = neg.favoritos.includes(w.id);
+          return `<div class="tarjeta"><h2>${esc(w.nombre)}</h2>
+            ${yaValorado ? '<p class="tenue">¡Gracias por valorar!</p>'
+              : estrellas("valorar-trabajador", `data-turno="${t.id}" data-trabajador="${w.id}"`)}
+            <button class="boton ${esFav ? "secundario" : ""}" data-accion="favorito" data-trabajador="${w.id}">
+              ${esFav ? "Quitar de favoritos" : "★ Agregar a favoritos"}</button></div>`;
+        }).join("");
+    },
+
+    favoritos() {
+      const favs = miNegocio().favoritos.map(trabajadorPorId).filter(Boolean);
+      if (!favs.length) return `<h1>Favoritos</h1><p class="tenue">Cuando valores a alguien, agregalo a favoritos para volver a llamarlo.</p>`;
+      return `<h1>Favoritos</h1>` + favs.map((w) => `<div class="tarjeta"><h2>${esc(w.nombre)}</h2>
+        <p>${w.roles.map((r) => `<span class="chip">${esc(rolEtiqueta(r))}</span>`).join("")}</p>
+        ${badgesTrabajador(w)}
+        <a class="boton secundario" href="#/negocio/publicar/${w.id}">Invitar a un turno</a></div>`).join("");
+    },
+  },
+};
+
+function actualizarPiso(form, campo) {
+  const piso = pisoDe(form.rol.value);
+  if (campo === "rol") form.tarifaHora.value = piso;
+  form.querySelector("#piso-texto").textContent = `Piso sugerido: ${pesos(piso)}/h (valores de ejemplo, no oficiales)`;
+  const { aviso } = L.validarTarifa(Number(form.tarifaHora.value), piso);
+  form.querySelector("#aviso-tarifa").innerHTML = aviso ? `<div class="aviso amarillo">${esc(aviso)}</div>` : "";
+}
+
 // ---------- acciones (clicks con data-accion) ----------
 const ACCIONES = {
   reiniciar() {
@@ -204,10 +325,27 @@ const ACCIONES = {
     if (!r.error) valorados.add(`w:${d.turno}`);
     aplicar(r, "¡Gracias por valorar!");
   },
+  publicar(d) {
+    const datos = { ...d, cupo: Number(d.cupo), tarifaHora: Number(d.tarifaHora) };
+    if (!datos.rol || !datos.fecha || !datos.inicio || !datos.fin || !(datos.tarifaHora > 0) || !(datos.cupo >= 1))
+      return toast("Completá rol, cupo, fecha, horario y tarifa", true);
+    if (aplicar(E.publicarTurno(estado, miNegocio().id, datos), "Turno publicado"))
+      location.hash = `#/negocio/turno/${estado.turnos.at(-1).id}`;
+  },
+  elegir: (d) => aplicar(E.asignar(estado, d.turno, d.trabajador), "Asignado. Le avisamos por WhatsApp."),
+  cancelar(d) {
+    if (confirm("¿Cancelar este turno? Se avisa a los postulantes.")) aplicar(E.cancelarTurno(estado, d.turno), "Turno cancelado");
+  },
+  "valorar-trabajador": (d) => {
+    const r = E.valorar(estado, { de: "negocio", turnoId: d.turno, aId: d.trabajador, puntaje: Number(d.puntaje) });
+    if (!r.error) valorados.add(`n:${d.turno}:${d.trabajador}`);
+    aplicar(r, "¡Gracias por valorar!");
+  },
+  favorito: (d) => aplicar(E.alternarFavorito(estado, miNegocio().id, d.trabajador)),
 };
 
 // ---------- router ----------
-export const VISTAS = { trabajador };
+export const VISTAS = { trabajador, negocio };
 
 function ruta() {
   const [vista = "trabajador", pantalla, id] = location.hash.replace(/^#\/?/, "").split("/");
@@ -235,6 +373,12 @@ if (typeof document !== "undefined") {
   document.addEventListener("change", (ev) => {
     const el = ev.target.closest("input[data-accion]");
     if (el) ACCIONES[el.dataset.accion]?.(el.dataset, el);
+    const form = ev.target.closest('form[data-form="publicar"]');
+    if (form) actualizarPiso(form, ev.target.name);
+  });
+  document.addEventListener("input", (ev) => {
+    const form = ev.target.closest('form[data-form="publicar"]');
+    if (form && ev.target.name === "tarifaHora") actualizarPiso(form, "tarifaHora");
   });
   document.addEventListener("submit", (ev) => {
     const form = ev.target.closest("form[data-form]");
